@@ -104,7 +104,37 @@ class Dashboard {
                         <div class="komix-status" id="komix-status"><?php esc_html_e('Ready', 'komix-ai'); ?></div>
                     </div>
 
-                    <div id="komix-log" class="komix-log-container"></div>
+                    <div id="komix-log" class="komix-log-container">
+                        <!-- Welcome / empty state shown when no messages -->
+                        <div class="komix-welcome" id="komix-welcome" style="display:none;">
+                            <div class="komix-welcome-logo">
+                                <span class="komix-welcome-bolt">⚡</span> KOMIX AI
+                            </div>
+                            <p class="komix-welcome-tagline">Your AI agent that runs real WordPress operations — create posts, manage content, and research the web.</p>
+                            <div class="komix-welcome-prompts">
+                                <button type="button" class="komix-prompt-chip" data-prompt="Create a new blog post about Da Nang, Vietnam.">
+                                    <span class="komix-prompt-chip-icon">✍️</span>
+                                    <span>Create a new blog post about Da Nang, Vietnam.</span>
+                                </button>
+                                <button type="button" class="komix-prompt-chip" data-prompt="List my recent posts and summarize what I've been writing about.">
+                                    <span class="komix-prompt-chip-icon">📋</span>
+                                    <span>List my recent posts and summarize what I've been writing about.</span>
+                                </button>
+                                <button type="button" class="komix-prompt-chip" data-prompt="Create a category called Travel and tag a post under it.">
+                                    <span class="komix-prompt-chip-icon">🏷️</span>
+                                    <span>Create a category called Travel and tag a post under it.</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scroll-to-bottom button -->
+                    <button id="komix-scroll-bottom" class="komix-scroll-btn" aria-label="Scroll to bottom">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+
                     <div id="komix-actions" class="komix-actions-container"></div>
 
                     <!-- Input pinned to bottom -->

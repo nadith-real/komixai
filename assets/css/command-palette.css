@@ -169,6 +169,18 @@
     padding-right: 22px;
 }
 
+.komix-chat-item-time {
+    font-size: 10px;
+    color: var(--kmx-faint, #9a9a9a);
+    margin-top: 3px;
+    padding-right: 22px;
+}
+
+.komix-chat-item.active .komix-chat-item-time {
+    color: var(--kmx-ink, #1a1a1a);
+    font-weight: 600;
+}
+
 .komix-chat-item-delete {
     position: absolute;
     right: 6px;
@@ -728,6 +740,209 @@ pre.komix-step-body {
 
 .komix-memory-add-btn:hover {
     opacity: 0.85;
+}
+
+/* ==========================================================================
+   Welcome / Empty state
+   ========================================================================== */
+.komix-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    height: 100%;
+    min-height: 300px;
+    animation: komix-fade-in 0.3s ease-out;
+}
+
+.komix-welcome-logo {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--kmx-ink, #1a1a1a);
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.komix-welcome-logo .komix-welcome-bolt {
+    font-size: 26px;
+}
+
+.komix-welcome-tagline {
+    font-size: 14px;
+    color: var(--kmx-muted, #6b6b6b);
+    margin-bottom: 32px;
+    max-width: 360px;
+    line-height: 1.5;
+}
+
+.komix-welcome-prompts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 420px;
+}
+
+.komix-prompt-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    background: var(--kmx-surface, #fafafa);
+    border: 1px solid var(--kmx-border, #e0e0e0);
+    font-size: 13px;
+    color: var(--kmx-ink-soft, #3d3d3d);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    font-family: inherit;
+}
+
+.komix-prompt-chip:hover {
+    background: var(--kmx-bg, #ffffff);
+    border-color: var(--kmx-ink, #1a1a1a);
+    transform: translateX(2px);
+}
+
+.komix-prompt-chip-icon {
+    flex-shrink: 0;
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+}
+
+/* ==========================================================================
+   Scroll-to-bottom button
+   ========================================================================== */
+.komix-scroll-btn {
+    position: absolute;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    width: 36px;
+    height: 36px;
+    background: var(--kmx-ink, #1a1a1a);
+    border: none;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 5;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.komix-scroll-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+
+.komix-scroll-btn:hover {
+    opacity: 0.85;
+}
+
+.komix-log-container {
+    position: relative;
+}
+
+/* ==========================================================================
+   Improved message bubbles & code blocks
+   ========================================================================== */
+.komix-log-entry.komix-log-user .komix-log-content {
+    color: var(--kmx-ink, #1a1a1a);
+    font-weight: 500;
+}
+
+.komix-log-response .komix-log-content pre {
+    background: #f7f7f7;
+    border: 1px solid var(--kmx-border-soft, #ececec);
+    padding: 10px 14px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+    overflow-x: auto;
+    color: #2d2d2d;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Code block with header bar */
+.komix-code-block {
+    background: #f7f7f7;
+    border: 1px solid var(--kmx-border-soft, #ececec);
+    margin: 8px 0 0;
+    overflow: hidden;
+}
+
+.komix-code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 14px;
+    background: #efefef;
+    border-bottom: 1px solid var(--kmx-border-soft, #ececec);
+    font-size: 11px;
+    color: var(--kmx-faint, #9a9a9a);
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+}
+
+.komix-code-block-copy {
+    background: none;
+    border: none;
+    color: var(--kmx-muted, #6b6b6b);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 2px 6px;
+    transition: color 0.15s;
+    font-family: inherit;
+}
+
+.komix-code-block-copy:hover {
+    color: var(--kmx-ink, #1a1a1a);
+}
+
+.komix-code-block pre {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+    overflow-x: auto;
+    color: #2d2d2d;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Processing dots */
+.komix-dots {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+    margin-left: 4px;
+}
+
+.komix-dots span {
+    width: 4px;
+    height: 4px;
+    background: var(--kmx-muted, #6b6b6b);
+    border-radius: 50%;
+    animation: komix-dot-bounce 1.2s infinite ease-in-out;
+}
+
+.komix-dots span:nth-child(2) { animation-delay: 0.15s; }
+.komix-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes komix-dot-bounce {
+    0%, 60%, 100% { transform: scale(0.6); opacity: 0.5; }
+    30% { transform: scale(1); opacity: 1; }
 }
 
 /* ==========================================================================
