@@ -3,7 +3,7 @@
  * Plugin Name:       KOMIX AI
  * Plugin URI:        https://wordpress.org/plugins/komix-ai/
  * Description:       AI Agent tự trị cho WordPress — thực thi hành động thật qua vòng lặp ReAct với Command Palette UI.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Komix AI
@@ -21,7 +21,7 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 
 // Plugin constants.
-define('KOMIX_VERSION', '1.0.1');
+define('KOMIX_VERSION', '1.1.0');
 define('KOMIX_FILE', __FILE__);
 define('KOMIX_PATH', plugin_dir_path(__FILE__));
 define('KOMIX_URL', plugin_dir_url(__FILE__));
