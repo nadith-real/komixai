@@ -1,3 +1,126 @@
-.wpoc-tabs { margin-bottom: 0; }
-.wpoc-tab-content { background: #fff; border: 1px solid #c3c4c7; border-top: none; padding: 0 20px 10px; }
-.wpoc-tab-content .form-table { margin-top: 0; }
+/* ==========================================================================
+   KOMIX AI — Admin Settings
+   Anthropic-inspired grey-white theme · sharp corners (no rounded edges)
+   ========================================================================== */
+
+/* --- Tabs --- */
+.komix-tabs {
+    margin-bottom: 0;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    gap: 0;
+}
+
+.komix-tabs .nav-tab {
+    background: none;
+    border: none;
+    border-top: 2px solid transparent;
+    padding: 10px 18px;
+    margin: 0;
+    color: #6b6b6b;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.komix-tabs .nav-tab:hover {
+    color: #1a1a1a;
+    background: #fafafa;
+}
+
+.komix-tabs .nav-tab-active {
+    color: #1a1a1a;
+    border-top-color: #1a1a1a;
+    font-weight: 600;
+}
+
+/* --- Tab content panels --- */
+.komix-tab-content {
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-top: none;
+    padding: 0 20px 16px;
+}
+
+.komix-tab-content .form-table {
+    margin-top: 16px;
+}
+
+.komix-tab-content .form-table th,
+.komix-tab-content .form-table td {
+    padding: 12px 0;
+    vertical-align: middle;
+}
+
+.komix-tab-content .form-table input[type="text"],
+.komix-tab-content .form-table input[type="password"],
+.komix-tab-content .form-table select,
+.komix-tab-content .form-table textarea {
+    background: #fafafa;
+    border: 1px solid #e0e0e0;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.komix-tab-content .form-table input[type="text"]:focus,
+.komix-tab-content .form-table input[type="password"]:focus,
+.komix-tab-content .form-table select:focus,
+.komix-tab-content .form-table textarea:focus {
+    border-color: #1a1a1a;
+    background: #ffffff;
+}
+
+/* --- Section headings --- */
+.komix-tab-content h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 24px 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ececec;
+}
+
+.komix-tab-content h3:first-child {
+    margin-top: 16px;
+}
+
+/* --- Description text --- */
+.komix-tab-content .kmx-desc {
+    color: #6b6b6b;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 4px 0 0;
+}
+
+/* --- Status badges (Telegram / Discord) --- */
+.komix-tg-badge,
+.komix-dc-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #ffffff;
+    background: #787c82;
+}
+
+/* --- Info boxes --- */
+.komix-tg-info,
+.komix-dc-info {
+    background: #fafafa;
+    border: 1px solid #e0e0e0;
+    padding: 12px 16px;
+    margin-top: 12px;
+}
+
+.komix-tg-info code,
+.komix-dc-info code {
+    background: #f5f5f5;
+    border: 1px solid #ececec;
+    padding: 1px 5px;
+    font-size: 11px;
+    color: #3d3d3d;
+}

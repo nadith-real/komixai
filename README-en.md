@@ -1,4 +1,4 @@
-# WP DXTechAI Claw Agent
+# WP KOMIX AI
 
 🌐 **English** | [Tiếng Việt](README.md)
 
@@ -8,7 +8,7 @@
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-purple.svg)](https://php.net)
 [![License](https://img.shields.io/badge/License-GPLv2-green.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 
-**WP DXTechAI Claw Agent** is an AI Agent plugin for WordPress, powered by the **ReAct** (Reason + Act) loop. The agent doesn't just answer questions — it **directly executes actions** on your WordPress site.
+**WP KOMIX AI** is an AI Agent plugin for WordPress, powered by the **ReAct** (Reason + Act) loop. The agent doesn't just answer questions — it **directly executes actions** on your WordPress site.
 
 ## ✨ Key Features
 
@@ -51,8 +51,8 @@
 ## 🏗️ Architecture
 
 ```
-wp-open-claw/
-├── dxtechai-claw-agent.php          # Entry point, constants, hooks
+komix-ai/
+├── komix-ai.php          # Entry point, constants, hooks
 ├── src/
 │   ├── Actions/              # 11 Tool implementations
 │   │   ├── ContentTool.php
@@ -120,19 +120,19 @@ LLM Chat (OpenAI / Gemini / Anthropic / Cloudflare)
 ## 📦 Installation
 
 **Option 1: Upload ZIP (Recommended)**
-1. Download the latest ZIP from [GitHub Releases](https://github.com/dx-tech-ai/wp-open-claw/releases)
+1. Download the latest ZIP from [GitHub Releases](https://github.com/komix-ai/komix-ai/releases)
 2. Go to WP Admin → Plugins → Add New → Upload Plugin
 3. Select the ZIP file → Install Now → Activate
-4. Go to **DXTechAI Claw Agent** → configure your API key
+4. Go to **KOMIX AI** → configure your API key
 5. Press `Ctrl+I` or `Ctrl+G` to get started!
 
 **Option 2: Clone from GitHub**
 ```bash
 cd /path/to/wp-content/plugins/
-git clone https://github.com/dx-tech-ai/wp-open-claw.git
+git clone https://github.com/komix-ai/komix-ai.git
 
 # Activate plugin in WP Admin → Plugins
-# Go to DXTechAI Claw Agent → configure API key
+# Go to KOMIX AI → configure API key
 # Press Ctrl+I or Ctrl+G to get started!
 ```
 
@@ -168,17 +168,17 @@ If you configure Cloudflare Workers AI (Account ID + API Token), the plugin will
 
 1. Create an application in the Discord Developer Portal and add the bot to your server
 2. Copy the `Bot Token`, `Application ID`, and `Public Key`
-3. Open **DXTechAI Claw Agent → Discord** in WordPress and fill in those values
+3. Open **KOMIX AI → Discord** in WordPress and fill in those values
 4. Add `Allowed Channel IDs` and `Allowed User IDs` to restrict where and who can run the bot
 5. Optionally add a `Guild ID` if you want faster slash command updates inside one Discord server
 6. Expose your WordPress site over HTTPS, preferably with `ngrok` for local testing, and set:
-   `https://your-domain/wp-json/dxtechai-claw-agent/v1/discord/interactions`
+   `https://your-domain/wp-json/komix-ai/v1/discord/interactions`
    as the `Interactions Endpoint URL` in the Discord Developer Portal
-7. Click **Register /openclaw Command**
-8. Run `/openclaw run` in an allowed Discord channel
+7. Click **Register /komix Command**
+8. Run `/komix run` in an allowed Discord channel
 
 **Discord capabilities:**
-- `/openclaw` reuses the same Kernel as the admin chatbox and Telegram
+- `/komix` reuses the same Kernel as the admin chatbox and Telegram
 - Only users listed in `Allowed User IDs` can execute commands in approved channels
 - Supports `Guild ID` for faster guild-scoped command updates during setup
 - Discord receives a fast acknowledgement, then the bot posts results to the channel
@@ -213,10 +213,10 @@ If you configure Cloudflare Workers AI (Account ID + API Token), the plugin will
 ### Discord
 
 ```
-/openclaw run prompt: Show me site info
-/openclaw run prompt: Create a category called Discord Test
-/openclaw run prompt: Draft a post about WordPress performance
-/openclaw reset
+/komix run prompt: Show me site info
+/komix run prompt: Create a category called Discord Test
+/komix run prompt: Draft a post about WordPress performance
+/komix reset
 ```
 
 ## ❓ FAQ
@@ -277,4 +277,4 @@ GPLv2 or later — [https://www.gnu.org/licenses/gpl-2.0.html](https://www.gnu.o
 
 ---
 
-**Made with ❤️ by [DX Tech AI](https://github.com/dx-tech-ai)**
+**Made with ❤️ by [Komix AI](https://github.com/komix-ai)**

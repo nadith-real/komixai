@@ -14,7 +14,7 @@ use OpenClaw\Agent\Kernel;
  * WordPress REST API forces Content-Type: application/json,
  * so we use admin-ajax for real-time Server-Sent Events streaming.
  *
- * Endpoint: admin-ajax.php?action=wpoc_stream_chat
+ * Endpoint: admin-ajax.php?action=komix_stream_chat
  */
 class StreamHandler {
 
@@ -22,7 +22,7 @@ class StreamHandler {
     private const RATE_WINDOW = 60;
 
     public function init(): void {
-        add_action('wp_ajax_wpoc_stream_chat', [$this, 'handle_stream']);
+        add_action('wp_ajax_komix_stream_chat', [$this, 'handle_stream']);
     }
 
     /**
@@ -35,13 +35,13 @@ class StreamHandler {
         }
 
         // Nonce check.
-        if (! check_ajax_referer('wpoc_stream_nonce', '_nonce', false)) {
+        if (! check_ajax_referer('komix_stream_nonce', '_nonce', false)) {
             wp_send_json_error('Invalid nonce', 403);
         }
 
         // Rate limiting.
         $user_id = get_current_user_id();
-        $key     = 'wpoc_rate_' . $user_id;
+        $key     = 'komix_rate_' . $user_id;
         $count   = (int) get_transient($key);
         if ($count >= self::RATE_LIMIT) {
             wp_send_json_error('Rate limit exceeded', 429);
@@ -80,7 +80,7 @@ class StreamHandler {
         $kernel = new Kernel();
 
         // Restore session.
-        $session_key = 'wpoc_session_' . $user_id . '_' . $session_id;
+        $session_key = 'komix_session_' . $user_id . '_' . $session_id;
         $session = get_transient($session_key);
         if ($session) {
             $kernel->setMessages($session['messages'] ?? []);

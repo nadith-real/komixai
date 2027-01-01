@@ -14,15 +14,15 @@ use WP_REST_Response;
  * Telegram Webhook Controller.
  *
  * Receives webhooks from Telegram Bot API and routes them
- * through the DXTechAI Claw Agent Kernel ReAct loop.
+ * through the KOMIX AI Kernel ReAct loop.
  *
  * Endpoints:
- *   POST /dxtechai-claw-agent/v1/telegram/webhook  — Telegram webhook
- *   POST /dxtechai-claw-agent/v1/telegram/setup    — Register/remove webhook (admin only)
+ *   POST /komix-ai/v1/telegram/webhook  — Telegram webhook
+ *   POST /komix-ai/v1/telegram/setup    — Register/remove webhook (admin only)
  */
 class TelegramController {
 
-    private const NAMESPACE = 'dxtechai-claw-agent/v1';
+    private const NAMESPACE = 'komix-ai/v1';
 
     /**
      * Register REST API routes for Telegram.
@@ -105,7 +105,7 @@ class TelegramController {
         // Handle /start command.
         if ($text === '/start') {
             $client = new TelegramClient();
-            $help  = "🤖 *DXTechAI Claw Agent Agent*\n\n";
+            $help  = "🤖 *KOMIX AI Agent*\n\n";
             $help .= "AI trợ lý giúp bạn quản lý WordPress qua Telegram.\n";
             $help .= "Chỉ cần gõ yêu cầu bằng ngôn ngữ tự nhiên.\n\n";
 
@@ -354,7 +354,7 @@ class TelegramController {
         if ($action === 'register') {
             $secret      = $settings['telegram_secret_token'] ?? '';
             $webhook_url = rest_url(self::NAMESPACE . '/telegram/webhook');
-            $raw_settings = get_option('wpoc_settings', []);
+            $raw_settings = get_option('komix_settings', []);
             $settings_changed = false;
 
             // Generate secret token if not set or contains invalid characters.
@@ -376,7 +376,7 @@ class TelegramController {
             }
             
             if ($settings_changed) {
-                update_option('wpoc_settings', $raw_settings);
+                update_option('komix_settings', $raw_settings);
             }
 
             $result = $client->setWebhook($webhook_url, $secret);
@@ -425,7 +425,7 @@ class TelegramController {
      * Get transient key for a Telegram chat session.
      */
     private function sessionKey($chat_id): string {
-        return 'wpoc_tg_session_' . sanitize_key((string) $chat_id);
+        return 'komix_tg_session_' . sanitize_key((string) $chat_id);
     }
 
     /**

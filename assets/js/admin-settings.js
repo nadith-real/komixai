@@ -1,10 +1,10 @@
 (function() {
     // Tab switching.
-    document.querySelectorAll('.wpoc-tabs .nav-tab').forEach(function(tab) {
+    document.querySelectorAll('.komix-tabs .nav-tab').forEach(function(tab) {
         tab.addEventListener('click', function(e) {
             e.preventDefault();
-            document.querySelectorAll('.wpoc-tabs .nav-tab').forEach(function(t) { t.classList.remove('nav-tab-active'); });
-            document.querySelectorAll('.wpoc-tab-content').forEach(function(c) { c.style.display = 'none'; });
+            document.querySelectorAll('.komix-tabs .nav-tab').forEach(function(t) { t.classList.remove('nav-tab-active'); });
+            document.querySelectorAll('.komix-tab-content').forEach(function(c) { c.style.display = 'none'; });
             this.classList.add('nav-tab-active');
             var targetId = this.getAttribute('data-tab');
             var targetEl = document.getElementById(targetId);
@@ -17,7 +17,7 @@
     if (providerSelect) {
         var providers = ['openai', 'anthropic', 'gemini', 'cloudflare'];
         providers.forEach(function(p) {
-            document.querySelectorAll('.wpoc-provider-' + p).forEach(function(el) {
+            document.querySelectorAll('.komix-provider-' + p).forEach(function(el) {
                 var tr = el.closest('tr');
                 if (tr) tr.setAttribute('data-provider', p);
             });
@@ -39,7 +39,7 @@
     if (imageProviderSelect) {
         var imageProviders = ['gemini', 'openai_dalle'];
         imageProviders.forEach(function(p) {
-            document.querySelectorAll('.wpoc-image-provider-' + p).forEach(function(el) {
+            document.querySelectorAll('.komix-image-provider-' + p).forEach(function(el) {
                 var tr = el.closest('tr');
                 if (tr) tr.setAttribute('data-image-provider', p);
             });
@@ -66,7 +66,7 @@
             botToken = tokenInput.value;
         }
 
-        return fetch(wpApiSettings.root + 'dxtechai-claw-agent/v1/telegram/setup', {
+        return fetch(wpApiSettings.root + 'komix-ai/v1/telegram/setup', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -77,7 +77,7 @@
     }
 
     function telegramSetup(action) {
-        var status = document.getElementById('wpoc-telegram-status');
+        var status = document.getElementById('komix-telegram-status');
         if (!status) return;
         status.textContent = 'Processing...';
         status.style.color = '#666';
@@ -92,11 +92,11 @@
     }
 
     function loadStatus() {
-        var infoBox  = document.getElementById('wpoc-telegram-info');
-        var badge    = document.getElementById('wpoc-tg-badge');
-        var botName  = document.getElementById('wpoc-tg-bot');
-        var details  = document.getElementById('wpoc-tg-details');
-        var errorDiv = document.getElementById('wpoc-tg-error');
+        var infoBox  = document.getElementById('komix-telegram-info');
+        var badge    = document.getElementById('komix-tg-badge');
+        var botName  = document.getElementById('komix-tg-bot');
+        var details  = document.getElementById('komix-tg-details');
+        var errorDiv = document.getElementById('komix-tg-error');
 
         if (!infoBox) return; // Only process if we're on a page with telegram settings
 
@@ -142,18 +142,18 @@
         });
     }
 
-    var regBtn = document.getElementById('wpoc-telegram-register');
-    var rmBtn  = document.getElementById('wpoc-telegram-remove');
+    var regBtn = document.getElementById('komix-telegram-register');
+    var rmBtn  = document.getElementById('komix-telegram-remove');
     if (regBtn) regBtn.addEventListener('click', function() { telegramSetup('register'); });
     if (rmBtn)  rmBtn.addEventListener('click', function() { telegramSetup('remove'); });
 
     if (typeof wpApiSettings !== 'undefined') {
-        if (document.getElementById('wpoc-telegram-info')) {
+        if (document.getElementById('komix-telegram-info')) {
             loadStatus();
         }
     } else {
         document.addEventListener('DOMContentLoaded', function() {
-            if (typeof wpApiSettings !== 'undefined' && document.getElementById('wpoc-telegram-info')) {
+            if (typeof wpApiSettings !== 'undefined' && document.getElementById('komix-telegram-info')) {
                 loadStatus();
             }
         });
@@ -163,7 +163,7 @@
 // Discord logic
 (function() {
     function discordApi(action) {
-        return fetch(wpApiSettings.root + 'dxtechai-claw-agent/v1/discord/setup', {
+        return fetch(wpApiSettings.root + 'komix-ai/v1/discord/setup', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -174,7 +174,7 @@
     }
 
     function discordSetup(action) {
-        var status = document.getElementById('wpoc-discord-status');
+        var status = document.getElementById('komix-discord-status');
         if (!status) return;
         status.textContent = 'Processing...';
         status.style.color = '#666';
@@ -189,10 +189,10 @@
     }
 
     function loadStatus() {
-        var infoBox = document.getElementById('wpoc-discord-info');
-        var badge   = document.getElementById('wpoc-dc-badge');
-        var botName = document.getElementById('wpoc-dc-bot');
-        var details = document.getElementById('wpoc-dc-details');
+        var infoBox = document.getElementById('komix-discord-info');
+        var badge   = document.getElementById('komix-dc-badge');
+        var botName = document.getElementById('komix-dc-bot');
+        var details = document.getElementById('komix-dc-details');
 
         if (!infoBox) return; // Only process if we're on a page with discord settings
 
@@ -254,18 +254,18 @@
         });
     }
 
-    var regBtn = document.getElementById('wpoc-discord-register');
-    var rmBtn  = document.getElementById('wpoc-discord-remove');
+    var regBtn = document.getElementById('komix-discord-register');
+    var rmBtn  = document.getElementById('komix-discord-remove');
     if (regBtn) regBtn.addEventListener('click', function() { discordSetup('register'); });
     if (rmBtn)  rmBtn.addEventListener('click', function() { discordSetup('remove'); });
 
     if (typeof wpApiSettings !== 'undefined') {
-        if (document.getElementById('wpoc-discord-info')) {
+        if (document.getElementById('komix-discord-info')) {
             loadStatus();
         }
     } else {
         document.addEventListener('DOMContentLoaded', function() {
-            if (typeof wpApiSettings !== 'undefined' && document.getElementById('wpoc-discord-info')) {
+            if (typeof wpApiSettings !== 'undefined' && document.getElementById('komix-discord-info')) {
                 loadStatus();
             }
         });

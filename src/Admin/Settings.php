@@ -11,9 +11,9 @@ defined('ABSPATH') || exit;
  */
 class Settings {
 
-    private const OPTION_GROUP = 'wpoc_settings';
-    private const OPTION_NAME  = 'wpoc_settings';
-    private const PAGE_SLUG    = 'wpoc-settings';
+    private const OPTION_GROUP = 'komix_settings';
+    private const OPTION_NAME  = 'komix_settings';
+    private const PAGE_SLUG    = 'komix-settings';
     private const CIPHER       = 'aes-256-cbc';
 
     private static array $encrypted_fields = [
@@ -103,8 +103,8 @@ class Settings {
 
     public function add_menu_page(): void {
         $hook = add_menu_page(
-            __('DXTechAI Claw Agent', 'dxtechai-claw-agent'),
-            __('DXTechAI Claw Agent', 'dxtechai-claw-agent'),
+            __('KOMIX AI', 'komix-ai'),
+            __('KOMIX AI', 'komix-ai'),
             'manage_options',
             self::PAGE_SLUG,
             [$this, 'render_settings_page'],
@@ -118,17 +118,17 @@ class Settings {
                 wp_enqueue_script('wp-api');
                 
                 wp_enqueue_style(
-                    'wpoc-admin-settings',
-                    WPOC_URL . 'assets/css/admin-settings.css',
+                    'komix-admin-settings',
+                    KOMIX_URL . 'assets/css/admin-settings.css',
                     [],
-                    (string) filemtime(WPOC_PATH . 'assets/css/admin-settings.css')
+                    (string) filemtime(KOMIX_PATH . 'assets/css/admin-settings.css')
                 );
                 
                 wp_enqueue_script(
-                    'wpoc-admin-settings',
-                    WPOC_URL . 'assets/js/admin-settings.js',
+                    'komix-admin-settings',
+                    KOMIX_URL . 'assets/js/admin-settings.js',
                     ['wp-api'],
-                    (string) filemtime(WPOC_PATH . 'assets/js/admin-settings.js'),
+                    (string) filemtime(KOMIX_PATH . 'assets/js/admin-settings.js'),
                     true
                 );
             }
@@ -148,60 +148,60 @@ class Settings {
 
         // LLM Provider Section.
         add_settings_section(
-            'wpoc_llm',
-            __('LLM Configuration', 'dxtechai-claw-agent'),
+            'komix_llm',
+            __('LLM Configuration', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Configure your AI provider and API credentials.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Configure your AI provider and API credentials.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_llm'
         );
 
         // Search API Section.
         add_settings_section(
-            'wpoc_search',
-            __('Web Research (Google Custom Search)', 'dxtechai-claw-agent'),
+            'komix_search',
+            __('Web Research (Google Custom Search)', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Configure Google Custom Search for web research capabilities.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Configure Google Custom Search for web research capabilities.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_search'
         );
 
         // Agent Section.
         add_settings_section(
-            'wpoc_agent',
-            __('Agent Settings', 'dxtechai-claw-agent'),
+            'komix_agent',
+            __('Agent Settings', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Configure agent behavior.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Configure agent behavior.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_agent'
         );
 
         // Image Generation Section.
         add_settings_section(
-            'wpoc_image',
-            __('Image Generation', 'dxtechai-claw-agent'),
+            'komix_image',
+            __('Image Generation', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Auto-generate or fetch thumbnail images for blog posts. AI Generation → Stock Photo (Pexels/Unsplash) → Leave empty.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Auto-generate or fetch thumbnail images for blog posts. AI Generation → Stock Photo (Pexels/Unsplash) → Leave empty.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_image'
         );
 
         // Telegram Section.
         add_settings_section(
-            'wpoc_telegram',
-            __('Telegram Integration', 'dxtechai-claw-agent'),
+            'komix_telegram',
+            __('Telegram Integration', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Control DXTechAI Claw Agent via Telegram Bot.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Control KOMIX AI via Telegram Bot.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_telegram'
         );
 
         // Discord Section.
         add_settings_section(
-            'wpoc_discord',
-            __('Discord Integration', 'dxtechai-claw-agent'),
+            'komix_discord',
+            __('Discord Integration', 'komix-ai'),
             function () {
-                echo '<p>' . esc_html__('Control DXTechAI Claw Agent via Discord slash commands and interaction buttons.', 'dxtechai-claw-agent') . '</p>';
+                echo '<p>' . esc_html__('Control KOMIX AI via Discord slash commands and interaction buttons.', 'komix-ai') . '</p>';
             },
             self::PAGE_SLUG . '_discord'
         );
@@ -211,7 +211,7 @@ class Settings {
 
     private function add_fields(): void {
         // LLM Provider.
-        add_settings_field('llm_provider', __('AI Provider', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('llm_provider', __('AI Provider', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'llm_provider',
             'options'   => [
                 'openai'    => 'OpenAI',
@@ -222,14 +222,14 @@ class Settings {
         ]);
 
         // OpenAI API Key.
-        add_settings_field('openai_api_key', __('OpenAI API Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('openai_api_key', __('OpenAI API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'openai_api_key',
-            'description' => __('Get your key at platform.openai.com', 'dxtechai-claw-agent'),
+            'description' => __('Get your key at platform.openai.com', 'komix-ai'),
             'data-provider' => 'openai',
         ]);
 
         // OpenAI Model.
-        add_settings_field('openai_model', __('OpenAI Model', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('openai_model', __('OpenAI Model', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'openai_model',
             'options'   => [
                 'gpt-4o'         => 'GPT-4o',
@@ -240,14 +240,14 @@ class Settings {
         ]);
 
         // Anthropic API Key.
-        add_settings_field('anthropic_api_key', __('Anthropic API Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('anthropic_api_key', __('Anthropic API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'anthropic_api_key',
-            'description' => __('Get your key at console.anthropic.com', 'dxtechai-claw-agent'),
+            'description' => __('Get your key at console.anthropic.com', 'komix-ai'),
             'data-provider' => 'anthropic',
         ]);
 
         // Anthropic Model.
-        add_settings_field('anthropic_model', __('Anthropic Model', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('anthropic_model', __('Anthropic Model', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'anthropic_model',
             'options'   => [
                 'claude-sonnet-4-20250514' => 'Claude Sonnet 4',
@@ -257,38 +257,38 @@ class Settings {
         ]);
 
         // Google Gemini API Key.
-        add_settings_field('gemini_api_key', __('Google AI Studio API Key 1', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_api_key', __('Google AI Studio API Key 1', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_api_key',
-            'description' => __('Get your free key at aistudio.google.com', 'dxtechai-claw-agent'),
+            'description' => __('Get your free key at aistudio.google.com', 'komix-ai'),
             'data-provider' => 'gemini',
         ]);
 
-        add_settings_field('gemini_api_key_2', __('API Key 2 (optional)', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_api_key_2', __('API Key 2 (optional)', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_api_key_2',
-            'description' => __('Extra key for rate-limit rotation.', 'dxtechai-claw-agent'),
+            'description' => __('Extra key for rate-limit rotation.', 'komix-ai'),
             'data-provider' => 'gemini',
         ]);
 
-        add_settings_field('gemini_api_key_3', __('API Key 3 (optional)', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_api_key_3', __('API Key 3 (optional)', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_api_key_3',
-            'description' => __('Extra key for rate-limit rotation.', 'dxtechai-claw-agent'),
+            'description' => __('Extra key for rate-limit rotation.', 'komix-ai'),
             'data-provider' => 'gemini',
         ]);
 
-        add_settings_field('gemini_api_key_4', __('API Key 4 (optional)', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_api_key_4', __('API Key 4 (optional)', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_api_key_4',
-            'description' => __('Extra key for rate-limit rotation.', 'dxtechai-claw-agent'),
+            'description' => __('Extra key for rate-limit rotation.', 'komix-ai'),
             'data-provider' => 'gemini',
         ]);
 
-        add_settings_field('gemini_api_key_5', __('API Key 5 (optional)', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_api_key_5', __('API Key 5 (optional)', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_api_key_5',
-            'description' => __('Extra key for rate-limit rotation.', 'dxtechai-claw-agent'),
+            'description' => __('Extra key for rate-limit rotation.', 'komix-ai'),
             'data-provider' => 'gemini',
         ]);
 
         // Google Gemini Model.
-        add_settings_field('gemini_model', __('Gemini Model', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('gemini_model', __('Gemini Model', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'gemini_model',
             'options'   => [
                 'gemini-2.5-flash'      => 'Gemini 2.5 Flash (Free)',
@@ -301,21 +301,21 @@ class Settings {
         ]);
 
         // Cloudflare Account ID.
-        add_settings_field('cloudflare_account_id', __('Cloudflare Account ID', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('cloudflare_account_id', __('Cloudflare Account ID', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'cloudflare_account_id',
-            'description' => __('Find in Cloudflare Dashboard → Workers & Pages → Account ID.', 'dxtechai-claw-agent'),
+            'description' => __('Find in Cloudflare Dashboard → Workers & Pages → Account ID.', 'komix-ai'),
             'data-provider' => 'cloudflare',
         ]);
 
         // Cloudflare API Token.
-        add_settings_field('cloudflare_api_token', __('Cloudflare API Token', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('cloudflare_api_token', __('Cloudflare API Token', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'cloudflare_api_token',
-            'description' => __('Create at dash.cloudflare.com/profile/api-tokens with Workers AI permission.', 'dxtechai-claw-agent'),
+            'description' => __('Create at dash.cloudflare.com/profile/api-tokens with Workers AI permission.', 'komix-ai'),
             'data-provider' => 'cloudflare',
         ]);
 
         // Cloudflare Model.
-        add_settings_field('cloudflare_model', __('Cloudflare Model', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'wpoc_llm', [
+        add_settings_field('cloudflare_model', __('Cloudflare Model', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
             'label_for' => 'cloudflare_model',
             'options'   => [
                 '@cf/qwen/qwen2.5-72b-instruct'                  => 'Qwen 2.5 72B (Best Vietnamese)',
@@ -326,107 +326,107 @@ class Settings {
         ]);
 
         // Google CSE API Key.
-        add_settings_field('google_cse_api_key', __('Google API Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_search', 'wpoc_search', [
+        add_settings_field('google_cse_api_key', __('Google API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_search', 'komix_search', [
             'label_for' => 'google_cse_api_key',
-            'description' => __('Google Cloud API key with Custom Search API enabled.', 'dxtechai-claw-agent'),
+            'description' => __('Google Cloud API key with Custom Search API enabled.', 'komix-ai'),
         ]);
 
         // Google CSE CX.
-        add_settings_field('google_cse_cx', __('Search Engine ID (CX)', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_search', 'wpoc_search', [
+        add_settings_field('google_cse_cx', __('Search Engine ID (CX)', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_search', 'komix_search', [
             'label_for' => 'google_cse_cx',
-            'description' => __('Your Custom Search Engine ID from cse.google.com', 'dxtechai-claw-agent'),
+            'description' => __('Your Custom Search Engine ID from cse.google.com', 'komix-ai'),
         ]);
 
         // Max Iterations.
-        add_settings_field('max_iterations', __('Max Agent Iterations', 'dxtechai-claw-agent'), [$this, 'render_number_field'], self::PAGE_SLUG . '_agent', 'wpoc_agent', [
+        add_settings_field('max_iterations', __('Max Agent Iterations', 'komix-ai'), [$this, 'render_number_field'], self::PAGE_SLUG . '_agent', 'komix_agent', [
             'label_for'   => 'max_iterations',
             'min'         => 1,
             'max'         => 20,
-            'description' => __('Maximum number of ReAct loop iterations (1-20).', 'dxtechai-claw-agent'),
+            'description' => __('Maximum number of ReAct loop iterations (1-20).', 'komix-ai'),
         ]);
 
         // Agent Run As User.
-        add_settings_field('agent_run_as_user_id', __('Run Webhooks As User', 'dxtechai-claw-agent'), [$this, 'render_user_select_field'], self::PAGE_SLUG . '_agent', 'wpoc_agent', [
+        add_settings_field('agent_run_as_user_id', __('Run Webhooks As User', 'komix-ai'), [$this, 'render_user_select_field'], self::PAGE_SLUG . '_agent', 'komix_agent', [
             'label_for'   => 'agent_run_as_user_id',
-            'description' => __('Mandatory security setting. Select the Administrator account that will own actions performed by Telegram/Discord webhooks.', 'dxtechai-claw-agent'),
+            'description' => __('Mandatory security setting. Select the Administrator account that will own actions performed by Telegram/Discord webhooks.', 'komix-ai'),
         ]);
 
         // Telegram Enabled.
-        add_settings_field('telegram_enabled', __('Enable Telegram', 'dxtechai-claw-agent'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_telegram', 'wpoc_telegram', [
+        add_settings_field('telegram_enabled', __('Enable Telegram', 'komix-ai'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_telegram', 'komix_telegram', [
             'label_for'   => 'telegram_enabled',
-            'description' => __('Enable Telegram Bot integration.', 'dxtechai-claw-agent'),
+            'description' => __('Enable Telegram Bot integration.', 'komix-ai'),
         ]);
 
         // Telegram Bot Token.
-        add_settings_field('telegram_bot_token', __('Bot Token', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_telegram', 'wpoc_telegram', [
+        add_settings_field('telegram_bot_token', __('Bot Token', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_telegram', 'komix_telegram', [
             'label_for'   => 'telegram_bot_token',
-            'description' => __('Get from @BotFather on Telegram.', 'dxtechai-claw-agent'),
+            'description' => __('Get from @BotFather on Telegram.', 'komix-ai'),
         ]);
 
         // Telegram Allowed Chat IDs.
-        add_settings_field('telegram_allowed_chat_ids', __('Allowed Chat IDs', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_telegram', 'wpoc_telegram', [
+        add_settings_field('telegram_allowed_chat_ids', __('Allowed Chat IDs', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_telegram', 'komix_telegram', [
             'label_for'   => 'telegram_allowed_chat_ids',
-            'description' => __('Comma-separated Telegram chat IDs allowed to use the bot.', 'dxtechai-claw-agent'),
+            'description' => __('Comma-separated Telegram chat IDs allowed to use the bot.', 'komix-ai'),
         ]);
 
         // Webhook Setup Button.
-        add_settings_field('telegram_webhook', __('Webhook', 'dxtechai-claw-agent'), [$this, 'render_telegram_webhook_field'], self::PAGE_SLUG . '_telegram', 'wpoc_telegram');
+        add_settings_field('telegram_webhook', __('Webhook', 'komix-ai'), [$this, 'render_telegram_webhook_field'], self::PAGE_SLUG . '_telegram', 'komix_telegram');
 
         // Discord Enabled.
-        add_settings_field('discord_enabled', __('Enable Discord', 'dxtechai-claw-agent'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_enabled', __('Enable Discord', 'komix-ai'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_enabled',
-            'description' => __('Enable Discord interactions integration.', 'dxtechai-claw-agent'),
+            'description' => __('Enable Discord interactions integration.', 'komix-ai'),
         ]);
 
         // Discord Bot Token.
-        add_settings_field('discord_bot_token', __('Bot Token', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_bot_token', __('Bot Token', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_bot_token',
-            'description' => __('Bot token from Discord Developer Portal.', 'dxtechai-claw-agent'),
+            'description' => __('Bot token from Discord Developer Portal.', 'komix-ai'),
         ]);
 
         // Discord Application ID.
-        add_settings_field('discord_application_id', __('Application ID', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_application_id', __('Application ID', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_application_id',
-            'description' => __('Discord application (client) ID.', 'dxtechai-claw-agent'),
+            'description' => __('Discord application (client) ID.', 'komix-ai'),
         ]);
 
         // Discord Public Key.
-        add_settings_field('discord_public_key', __('Public Key', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_public_key', __('Public Key', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_public_key',
-            'description' => __('Discord interaction public key for request signature verification.', 'dxtechai-claw-agent'),
+            'description' => __('Discord interaction public key for request signature verification.', 'komix-ai'),
         ]);
 
         // Discord Guild ID.
-        add_settings_field('discord_guild_id', __('Guild ID', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_guild_id', __('Guild ID', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_guild_id',
-            'description' => __('Optional Discord server (guild) ID. Use this for faster slash command updates during setup.', 'dxtechai-claw-agent'),
+            'description' => __('Optional Discord server (guild) ID. Use this for faster slash command updates during setup.', 'komix-ai'),
         ]);
 
         // Discord Allowed Channels.
-        add_settings_field('discord_allowed_channel_ids', __('Allowed Channel IDs', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_allowed_channel_ids', __('Allowed Channel IDs', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_allowed_channel_ids',
-            'description' => __('Comma-separated Discord channel IDs allowed to run DXTechAI Claw Agent commands.', 'dxtechai-claw-agent'),
+            'description' => __('Comma-separated Discord channel IDs allowed to run KOMIX AI commands.', 'komix-ai'),
         ]);
 
         // Discord Allowed Users.
-        add_settings_field('discord_allowed_user_ids', __('Allowed User IDs', 'dxtechai-claw-agent'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord', [
+        add_settings_field('discord_allowed_user_ids', __('Allowed User IDs', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_discord', 'komix_discord', [
             'label_for'   => 'discord_allowed_user_ids',
-            'description' => __('Comma-separated Discord user IDs allowed to execute commands in approved channels.', 'dxtechai-claw-agent'),
+            'description' => __('Comma-separated Discord user IDs allowed to execute commands in approved channels.', 'komix-ai'),
         ]);
 
         // Discord command setup.
-        add_settings_field('discord_setup', __('Slash Command', 'dxtechai-claw-agent'), [$this, 'render_discord_setup_field'], self::PAGE_SLUG . '_discord', 'wpoc_discord');
+        add_settings_field('discord_setup', __('Slash Command', 'komix-ai'), [$this, 'render_discord_setup_field'], self::PAGE_SLUG . '_discord', 'komix_discord');
 
         // --- Image Generation Fields ---
 
         // Image Gen Enabled.
-        add_settings_field('image_gen_enabled', __('Enable AI Image', 'dxtechai-claw-agent'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('image_gen_enabled', __('Enable AI Image', 'komix-ai'), [$this, 'render_checkbox_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for'   => 'image_gen_enabled',
-            'description' => __('Auto-generate thumbnail using AI when creating blog posts.', 'dxtechai-claw-agent'),
+            'description' => __('Auto-generate thumbnail using AI when creating blog posts.', 'komix-ai'),
         ]);
 
         // Image Gen Provider.
-        add_settings_field('image_gen_provider', __('AI Image Provider', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('image_gen_provider', __('AI Image Provider', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for' => 'image_gen_provider',
             'options'   => [
                 'gemini'      => 'Gemini Flash Image',
@@ -435,14 +435,14 @@ class Settings {
         ]);
 
         // Gemini Image API Key.
-        add_settings_field('image_gemini_api_key', __('Gemini Image API Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('image_gemini_api_key', __('Gemini Image API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for'   => 'image_gemini_api_key',
-            'description' => __('Specific API Key for generating images via Gemini. Falls back to main Gemini key if empty.', 'dxtechai-claw-agent'),
+            'description' => __('Specific API Key for generating images via Gemini. Falls back to main Gemini key if empty.', 'komix-ai'),
             'data-image-provider' => 'gemini',
         ]);
 
         // DALL-E Model.
-        add_settings_field('dalle_model', __('DALL-E Model', 'dxtechai-claw-agent'), [$this, 'render_select_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('dalle_model', __('DALL-E Model', 'komix-ai'), [$this, 'render_select_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for' => 'dalle_model',
             'options'   => [
                 'dall-e-3' => 'DALL-E 3 (Best quality)',
@@ -452,15 +452,15 @@ class Settings {
         ]);
 
         // Pexels API Key.
-        add_settings_field('pexels_api_key', __('Pexels API Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('pexels_api_key', __('Pexels API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for'   => 'pexels_api_key',
-            'description' => __('Free API key from pexels.com — used as fallback stock photo source.', 'dxtechai-claw-agent'),
+            'description' => __('Free API key from pexels.com — used as fallback stock photo source.', 'komix-ai'),
         ]);
 
         // Unsplash API Key.
-        add_settings_field('unsplash_api_key', __('Unsplash Access Key', 'dxtechai-claw-agent'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'wpoc_image', [
+        add_settings_field('unsplash_api_key', __('Unsplash Access Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_image', 'komix_image', [
             'label_for'   => 'unsplash_api_key',
-            'description' => __('Free Access Key from unsplash.com/developers — secondary stock photo fallback.', 'dxtechai-claw-agent'),
+            'description' => __('Free Access Key from unsplash.com/developers — secondary stock photo fallback.', 'komix-ai'),
         ]);
     }
 
@@ -565,22 +565,22 @@ class Settings {
         }
 
         $tabs = [
-            'llm'      => __('AI Provider', 'dxtechai-claw-agent'),
-            'search'   => __('Web Research', 'dxtechai-claw-agent'),
-            'agent'    => __('Agent', 'dxtechai-claw-agent'),
-            'image'    => __('Image', 'dxtechai-claw-agent'),
-            'telegram' => __('Telegram', 'dxtechai-claw-agent'),
-            'discord'  => __('Discord', 'dxtechai-claw-agent'),
+            'llm'      => __('AI Provider', 'komix-ai'),
+            'search'   => __('Web Research', 'komix-ai'),
+            'agent'    => __('Agent', 'komix-ai'),
+            'image'    => __('Image', 'komix-ai'),
+            'telegram' => __('Telegram', 'komix-ai'),
+            'discord'  => __('Discord', 'komix-ai'),
         ];
         ?>
         <div class="wrap">
             <h1><?php echo esc_html(get_admin_page_title()); ?> ⚡</h1>
-            <p><?php esc_html_e('Configure your AI Agent settings. Press Ctrl+G, Ctrl+I, or Ctrl+Shift+K anywhere in admin to open the Command Palette.', 'dxtechai-claw-agent'); ?></p>
+            <p><?php esc_html_e('Configure your AI Agent settings. Press Ctrl+G, Ctrl+I, or Ctrl+Shift+K anywhere in admin to open the Command Palette.', 'komix-ai'); ?></p>
 
-            <nav class="nav-tab-wrapper wpoc-tabs">
+            <nav class="nav-tab-wrapper komix-tabs">
                 <?php foreach ($tabs as $key => $label) : ?>
                     <a href="#" class="nav-tab<?php echo $key === 'llm' ? ' nav-tab-active' : ''; ?>"
-                       data-tab="wpoc-tab-<?php echo esc_attr($key); ?>">
+                       data-tab="komix-tab-<?php echo esc_attr($key); ?>">
                         <?php echo esc_html($label); ?>
                     </a>
                 <?php endforeach; ?>
@@ -590,13 +590,13 @@ class Settings {
                 <?php settings_fields(self::OPTION_GROUP); ?>
 
                 <?php foreach ($tabs as $key => $label) : ?>
-                    <div class="wpoc-tab-content" id="wpoc-tab-<?php echo esc_attr($key); ?>"
+                    <div class="komix-tab-content" id="komix-tab-<?php echo esc_attr($key); ?>"
                          style="<?php echo $key !== 'llm' ? 'display:none;' : ''; ?>">
                         <?php do_settings_sections(self::PAGE_SLUG . '_' . $key); ?>
                     </div>
                 <?php endforeach; ?>
 
-                <?php submit_button(__('Save Settings', 'dxtechai-claw-agent')); ?>
+                <?php submit_button(__('Save Settings', 'komix-ai')); ?>
             </form>
         </div>
 
@@ -608,8 +608,8 @@ class Settings {
     public function render_select_field(array $args): void {
         $options = get_option(self::OPTION_NAME, $this->get_defaults());
         $value   = $options[$args['label_for']] ?? '';
-        $providerClass = ! empty($args['data-provider']) ? ' wpoc-provider-' . esc_attr($args['data-provider']) : '';
-        $providerClass .= ! empty($args['data-image-provider']) ? ' wpoc-image-provider-' . esc_attr($args['data-image-provider']) : '';
+        $providerClass = ! empty($args['data-provider']) ? ' komix-provider-' . esc_attr($args['data-provider']) : '';
+        $providerClass .= ! empty($args['data-image-provider']) ? ' komix-image-provider-' . esc_attr($args['data-image-provider']) : '';
         ?>
         <select id="<?php echo esc_attr($args['label_for']); ?>"
                 name="<?php echo esc_attr(self::OPTION_NAME . '[' . $args['label_for'] . ']'); ?>"
@@ -630,7 +630,7 @@ class Settings {
         ?>
         <select id="<?php echo esc_attr($args['label_for']); ?>"
                 name="<?php echo esc_attr(self::OPTION_NAME . '[' . $args['label_for'] . ']'); ?>">
-            <option value="0"><?php esc_html_e('&mdash; Select an Administrator &mdash;', 'dxtechai-claw-agent'); ?></option>
+            <option value="0"><?php esc_html_e('&mdash; Select an Administrator &mdash;', 'komix-ai'); ?></option>
             <?php foreach ($users as $user) : ?>
                 <option value="<?php echo esc_attr((string) $user->ID); ?>" <?php selected($value, $user->ID); ?>>
                     <?php echo esc_html($user->display_name . ' (' . $user->user_login . ')'); ?>
@@ -638,15 +638,15 @@ class Settings {
             <?php endforeach; ?>
         </select>
         <?php if (! empty($args['description'])) : ?>
-            <p class="description"><strong><?php esc_html_e('Security Note:', 'dxtechai-claw-agent'); ?></strong> <?php echo esc_html($args['description']); ?></p>
+            <p class="description"><strong><?php esc_html_e('Security Note:', 'komix-ai'); ?></strong> <?php echo esc_html($args['description']); ?></p>
         <?php endif;
     }
 
     public function render_text_field(array $args): void {
         $options = get_option(self::OPTION_NAME, $this->get_defaults());
         $value   = $options[$args['label_for']] ?? '';
-        $providerClass = ! empty($args['data-provider']) ? 'wpoc-provider-' . esc_attr($args['data-provider']) : '';
-        $providerClass .= ! empty($args['data-image-provider']) ? ' wpoc-image-provider-' . esc_attr($args['data-image-provider']) : '';
+        $providerClass = ! empty($args['data-provider']) ? 'komix-provider-' . esc_attr($args['data-provider']) : '';
+        $providerClass .= ! empty($args['data-image-provider']) ? ' komix-image-provider-' . esc_attr($args['data-image-provider']) : '';
         ?>
         <input type="text"
                id="<?php echo esc_attr($args['label_for']); ?>"
@@ -661,8 +661,8 @@ class Settings {
     public function render_password_field(array $args): void {
         $options = self::get_decrypted_settings();
         $value   = $options[$args['label_for']] ?? '';
-        $providerClass = ! empty($args['data-provider']) ? 'wpoc-provider-' . esc_attr($args['data-provider']) : '';
-        $providerClass .= ! empty($args['data-image-provider']) ? ' wpoc-image-provider-' . esc_attr($args['data-image-provider']) : '';
+        $providerClass = ! empty($args['data-provider']) ? 'komix-provider-' . esc_attr($args['data-provider']) : '';
+        $providerClass .= ! empty($args['data-image-provider']) ? ' komix-image-provider-' . esc_attr($args['data-image-provider']) : '';
         ?>
         <input type="password"
                id="<?php echo esc_attr($args['label_for']); ?>"
@@ -709,42 +709,42 @@ class Settings {
 
     public function render_telegram_webhook_field(): void {
         ?>
-        <div id="wpoc-telegram-info" style="margin-bottom: 12px; padding: 10px 14px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; display: none;">
+        <div id="komix-telegram-info" style="margin-bottom: 12px; padding: 10px 14px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; display: none;">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                <span id="wpoc-tg-badge" style="display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #fff;">...</span>
-                <strong id="wpoc-tg-bot" style="font-size: 13px;"></strong>
+                <span id="komix-tg-badge" style="display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #fff;">...</span>
+                <strong id="komix-tg-bot" style="font-size: 13px;"></strong>
             </div>
-            <div id="wpoc-tg-details" style="font-size: 12px; color: #666;"></div>
-            <div id="wpoc-tg-error" style="font-size: 12px; color: #d63638; margin-top: 4px; display: none;"></div>
+            <div id="komix-tg-details" style="font-size: 12px; color: #666;"></div>
+            <div id="komix-tg-error" style="font-size: 12px; color: #d63638; margin-top: 4px; display: none;"></div>
         </div>
-        <button type="button" id="wpoc-telegram-register" class="button button-primary">
-            <?php esc_html_e('Register Webhook', 'dxtechai-claw-agent'); ?>
+        <button type="button" id="komix-telegram-register" class="button button-primary">
+            <?php esc_html_e('Register Webhook', 'komix-ai'); ?>
         </button>
-        <button type="button" id="wpoc-telegram-remove" class="button">
-            <?php esc_html_e('Remove Webhook', 'dxtechai-claw-agent'); ?>
+        <button type="button" id="komix-telegram-remove" class="button">
+            <?php esc_html_e('Remove Webhook', 'komix-ai'); ?>
         </button>
-        <span id="wpoc-telegram-status" style="margin-left: 10px;"></span>
-        <p class="description"><?php esc_html_e('Enter your Bot Token, then click Register Webhook to connect.', 'dxtechai-claw-agent'); ?></p>
+        <span id="komix-telegram-status" style="margin-left: 10px;"></span>
+        <p class="description"><?php esc_html_e('Enter your Bot Token, then click Register Webhook to connect.', 'komix-ai'); ?></p>
         <?php
     }
 
     public function render_discord_setup_field(): void {
         ?>
-        <div id="wpoc-discord-info" style="margin-bottom: 12px; padding: 10px 14px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; display: none;">
+        <div id="komix-discord-info" style="margin-bottom: 12px; padding: 10px 14px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; display: none;">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                <span id="wpoc-dc-badge" style="display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #fff;">...</span>
-                <strong id="wpoc-dc-bot" style="font-size: 13px;"></strong>
+                <span id="komix-dc-badge" style="display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; color: #fff;">...</span>
+                <strong id="komix-dc-bot" style="font-size: 13px;"></strong>
             </div>
-            <div id="wpoc-dc-details" style="font-size: 12px; color: #666;"></div>
+            <div id="komix-dc-details" style="font-size: 12px; color: #666;"></div>
         </div>
-        <button type="button" id="wpoc-discord-register" class="button button-primary">
-            <?php esc_html_e('Register /openclaw Command', 'dxtechai-claw-agent'); ?>
+        <button type="button" id="komix-discord-register" class="button button-primary">
+            <?php esc_html_e('Register /komix Command', 'komix-ai'); ?>
         </button>
-        <button type="button" id="wpoc-discord-remove" class="button">
-            <?php esc_html_e('Remove Command', 'dxtechai-claw-agent'); ?>
+        <button type="button" id="komix-discord-remove" class="button">
+            <?php esc_html_e('Remove Command', 'komix-ai'); ?>
         </button>
-        <span id="wpoc-discord-status" style="margin-left: 10px;"></span>
-        <p class="description"><?php esc_html_e('Set the Interaction Endpoint URL in Discord Developer Portal, then save settings and register the slash command. Add a Guild ID for faster command updates during setup.', 'dxtechai-claw-agent'); ?></p>
+        <span id="komix-discord-status" style="margin-left: 10px;"></span>
+        <p class="description"><?php esc_html_e('Set the Interaction Endpoint URL in Discord Developer Portal, then save settings and register the slash command. Add a Guild ID for faster command updates during setup.', 'komix-ai'); ?></p>
 
         <?php
     }

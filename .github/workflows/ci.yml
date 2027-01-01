@@ -43,7 +43,7 @@ jobs:
         run: find src/ -name "*.php" -print0 | xargs -0 -n1 php -l
 
       - name: Check main plugin file syntax
-        run: php -l dxtechai-claw-agent.php && php -l uninstall.php
+        run: php -l komix-ai.php && php -l uninstall.php
 
   # ──────────────────────────────────────
   # 2. WordPress Coding Standards (PHPCS)
@@ -84,7 +84,7 @@ jobs:
             --ignore=vendor/,node_modules/ \
             --report=checkstyle \
             -q \
-            src/ dxtechai-claw-agent.php \
+            src/ komix-ai.php \
           | cs2pr
         continue-on-error: true  # Warning only for now, remove later
 
@@ -165,7 +165,7 @@ jobs:
 
       - name: Build ZIP
         run: |
-          PLUGIN_SLUG="wp-open-claw"
+          PLUGIN_SLUG="komix-ai"
           mkdir -p build/$PLUGIN_SLUG
           rsync -a \
             --exclude='.git' \
@@ -183,5 +183,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plugin-zip
-          path: wp-open-claw-test.zip
+          path: komix-ai-test.zip
           retention-days: 7

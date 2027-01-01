@@ -131,7 +131,7 @@ class ResearchTool implements ToolInterface {
                 'timeout' => 10,
                 'body'    => ['q' => $query],
                 'headers' => [
-                    'User-Agent' => 'Mozilla/5.0 (compatible; OpenClaw/1.0; WordPress Agent)',
+                    'User-Agent' => 'Mozilla/5.0 (compatible; KomixAI/1.0; WordPress Agent)',
                 ],
             ]
         );

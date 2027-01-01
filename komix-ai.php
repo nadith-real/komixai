@@ -1,16 +1,16 @@
 <?php
 /**
- * Plugin Name:       DXTechAI Claw Agent
- * Plugin URI:        https://wordpress.org/plugins/dxtechai-claw-agent/
+ * Plugin Name:       KOMIX AI
+ * Plugin URI:        https://wordpress.org/plugins/komix-ai/
  * Description:       AI Agent tự trị cho WordPress — thực thi hành động thật qua vòng lặp ReAct với Command Palette UI.
  * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
- * Author:            DX Tech AI
- * Author URI:        https://github.com/dx-tech-ai
+ * Author:            Komix AI
+ * Author URI:        https://github.com/komix-ai
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       dxtechai-claw-agent
+ * Text Domain:       komix-ai
  *
  * @package OpenClaw
  */
@@ -21,37 +21,37 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 
 // Plugin constants.
-define('WPOC_VERSION', '1.0.1');
-define('WPOC_FILE', __FILE__);
-define('WPOC_PATH', plugin_dir_path(__FILE__));
-define('WPOC_URL', plugin_dir_url(__FILE__));
-define('WPOC_BASENAME', plugin_basename(__FILE__));
+define('KOMIX_VERSION', '1.0.1');
+define('KOMIX_FILE', __FILE__);
+define('KOMIX_PATH', plugin_dir_path(__FILE__));
+define('KOMIX_URL', plugin_dir_url(__FILE__));
+define('KOMIX_BASENAME', plugin_basename(__FILE__));
 
 // Composer autoloader.
-if (file_exists(WPOC_PATH . 'vendor/autoload.php')) {
-    require_once WPOC_PATH . 'vendor/autoload.php';
+if (file_exists(KOMIX_PATH . 'vendor/autoload.php')) {
+    require_once KOMIX_PATH . 'vendor/autoload.php';
 }
 
 /**
  * Plugin activation.
  */
-function wpoc_activate(): void {
+function komix_activate(): void {
     \OpenClaw\Activator::activate();
 }
-register_activation_hook(__FILE__, 'wpoc_activate');
+register_activation_hook(__FILE__, 'komix_activate');
 
 /**
  * Plugin deactivation.
  */
-function wpoc_deactivate(): void {
+function komix_deactivate(): void {
     \OpenClaw\Deactivator::deactivate();
 }
-register_deactivation_hook(__FILE__, 'wpoc_deactivate');
+register_deactivation_hook(__FILE__, 'komix_deactivate');
 
 /**
  * Initialize the plugin on plugins_loaded.
  */
-function wpoc_init(): void {
+function komix_init(): void {
 
     // Boot Admin Settings & Dashboard.
     if (is_admin()) {
@@ -93,8 +93,8 @@ function wpoc_init(): void {
         $uri = sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) );
         
         // Fast paths to ignore non-webhook traces.
-        if (strpos($uri, '/dxtechai-claw-agent/v1/telegram/webhook') === false && 
-            strpos($uri, '/dxtechai-claw-agent/v1/discord/interactions') === false) {
+        if (strpos($uri, '/komix-ai/v1/telegram/webhook') === false && 
+            strpos($uri, '/komix-ai/v1/discord/interactions') === false) {
             return $user_id;
         }
 
@@ -106,7 +106,7 @@ function wpoc_init(): void {
         }
 
         // --- Telegram Integration Auth ---
-        if (strpos($uri, '/dxtechai-claw-agent/v1/telegram/webhook') !== false) {
+        if (strpos($uri, '/komix-ai/v1/telegram/webhook') !== false) {
             $received = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] ?? '' ) );
             $secret   = $settings['telegram_secret_token'] ?? '';
             if (!empty($secret) && !empty($received) && hash_equals($secret, $received)) {
@@ -115,7 +115,7 @@ function wpoc_init(): void {
         }
 
         // --- Discord Integration Auth ---
-        if (strpos($uri, '/dxtechai-claw-agent/v1/discord/interactions') !== false) {
+        if (strpos($uri, '/komix-ai/v1/discord/interactions') !== false) {
             $signature = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SIGNATURE_ED25519'] ?? '' ) );
             $timestamp = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SIGNATURE_TIMESTAMP'] ?? '' ) );
             $publicKey = $settings['discord_public_key'] ?? '';
@@ -150,4 +150,4 @@ function wpoc_init(): void {
         return $user_id;
     }, 20);
 }
-add_action('plugins_loaded', 'wpoc_init');
+add_action('plugins_loaded', 'komix_init');

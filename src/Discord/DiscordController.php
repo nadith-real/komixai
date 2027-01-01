@@ -14,13 +14,13 @@ use WP_REST_Response;
  * Discord interactions controller.
  *
  * Endpoints:
- *   POST /dxtechai-claw-agent/v1/discord/interactions - Public Discord interaction webhook
- *   POST /dxtechai-claw-agent/v1/discord/setup        - Admin setup actions
+ *   POST /komix-ai/v1/discord/interactions - Public Discord interaction webhook
+ *   POST /komix-ai/v1/discord/setup        - Admin setup actions
  */
 class DiscordController {
 
-    private const NAMESPACE = 'dxtechai-claw-agent/v1';
-    private const COMMAND_NAME = 'openclaw';
+    private const NAMESPACE = 'komix-ai/v1';
+    private const COMMAND_NAME = 'komix';
     private const MAX_CONTENT_LENGTH = 1900;
     private const ACK_FLAGS_EPHEMERAL = 64;
 
@@ -160,11 +160,11 @@ class DiscordController {
         $userId    = $this->extractUserId($payload);
 
         if (! $this->isAllowedChannel($channelId, $settings)) {
-            return $this->interactionMessage('This channel is not allowed for DXTechAI Claw Agent.');
+            return $this->interactionMessage('This channel is not allowed for KOMIX AI.');
         }
 
         if (! $this->isAllowedUser($userId, $settings)) {
-            return $this->interactionMessage('You are not allowed to use DXTechAI Claw Agent in this Discord workspace.');
+            return $this->interactionMessage('You are not allowed to use KOMIX AI in this Discord workspace.');
         }
 
         $commandName = (string) ($payload['data']['name'] ?? '');
@@ -187,7 +187,7 @@ class DiscordController {
         $this->sendImmediateResponse([
             'type' => 4,
             'data' => [
-                'content' => 'DXTechAI Claw Agent is processing your request.',
+                'content' => 'KOMIX AI is processing your request.',
                 'flags'   => self::ACK_FLAGS_EPHEMERAL,
             ],
         ]);
@@ -205,14 +205,14 @@ class DiscordController {
         $customId  = (string) ($payload['data']['custom_id'] ?? '');
 
         if (! $this->isAllowedChannel($channelId, $settings)) {
-            return $this->interactionMessage('This channel is not allowed for DXTechAI Claw Agent.');
+            return $this->interactionMessage('This channel is not allowed for KOMIX AI.');
         }
 
         if (! $this->isAllowedUser($userId, $settings)) {
-            return $this->interactionMessage('You are not allowed to use DXTechAI Claw Agent in this Discord workspace.');
+            return $this->interactionMessage('You are not allowed to use KOMIX AI in this Discord workspace.');
         }
 
-        if (! preg_match('/^wpoc:(confirm|reject):([0-9a-f\-]{36}):([^:]+)$/i', $customId, $matches)) {
+        if (! preg_match('/^komix:(confirm|reject):([0-9a-f\-]{36}):([^:]+)$/i', $customId, $matches)) {
             return $this->interactionMessage('Invalid action button.');
         }
 
@@ -279,13 +279,13 @@ class DiscordController {
                         'type'      => 2, // BUTTON
                         'style'     => 3, // SUCCESS
                         'label'     => 'Approve',
-                        'custom_id' => 'wpoc:confirm:' . $actionId . ':' . $userId,
+                        'custom_id' => 'komix:confirm:' . $actionId . ':' . $userId,
                     ],
                     [
                         'type'      => 2, // BUTTON
                         'style'     => 4, // DANGER
                         'label'     => 'Reject',
-                        'custom_id' => 'wpoc:reject:' . $actionId . ':' . $userId,
+                        'custom_id' => 'komix:reject:' . $actionId . ':' . $userId,
                     ],
                 ],
             ],
@@ -594,7 +594,7 @@ class DiscordController {
      * Build transient key for Discord session.
      */
     private function sessionKey(string $channelId, string $userId): string {
-        return 'wpoc_discord_session_' . sanitize_key($channelId . '_' . $userId);
+        return 'komix_discord_session_' . sanitize_key($channelId . '_' . $userId);
     }
 
     /**

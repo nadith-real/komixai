@@ -19,9 +19,9 @@ class Activator {
 
     private static function check_requirements(): void {
         if (version_compare(PHP_VERSION, '7.4', '<')) {
-            deactivate_plugins(WPOC_BASENAME);
+            deactivate_plugins(KOMIX_BASENAME);
             wp_die(
-                esc_html__('WP DXTechAI Claw Agent requires PHP 7.4 or higher.', 'dxtechai-claw-agent'),
+                esc_html__('WP KOMIX AI requires PHP 7.4 or higher.', 'komix-ai'),
                 'Plugin Activation Error',
                 ['back_link' => true]
             );
@@ -29,9 +29,9 @@ class Activator {
 
         global $wp_version;
         if (version_compare($wp_version, '6.4', '<')) {
-            deactivate_plugins(WPOC_BASENAME);
+            deactivate_plugins(KOMIX_BASENAME);
             wp_die(
-                esc_html__('WP DXTechAI Claw Agent requires WordPress 6.4 or higher.', 'dxtechai-claw-agent'),
+                esc_html__('WP KOMIX AI requires WordPress 6.4 or higher.', 'komix-ai'),
                 'Plugin Activation Error',
                 ['back_link' => true]
             );
@@ -39,8 +39,8 @@ class Activator {
     }
 
     private static function set_default_options(): void {
-        if (get_option('wpoc_settings') === false) {
-            add_option('wpoc_settings', [
+        if (get_option('komix_settings') === false) {
+            add_option('komix_settings', [
                 'llm_provider'              => 'gemini',
                 'openai_api_key'            => '',
                 'openai_model'              => 'gpt-4o',
@@ -74,7 +74,7 @@ class Activator {
     private static function add_capabilities(): void {
         $admin = get_role('administrator');
         if ($admin) {
-            $admin->add_cap('manage_open_claw');
+            $admin->add_cap('manage_komix');
         }
     }
 }

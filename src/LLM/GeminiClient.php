@@ -20,7 +20,7 @@ class GeminiClient implements ClientInterface {
 
     private const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
     private const MAX_KEY_RETRIES = 5;
-    private const TRANSIENT_KEY = 'wpoc_gemini_key_index';
+    private const TRANSIENT_KEY = 'komix_gemini_key_index';
 
     private array $apiKeys;
     private string $model;

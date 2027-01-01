@@ -1,5 +1,5 @@
-=== DXTechAI Claw Agent ===
-Contributors: dxtechai
+=== KOMIX AI ===
+Contributors: komixai
 Tags: ai, agent, automation, woocommerce, chatbot
 Requires at least: 6.4
 Tested up to: 6.9
@@ -12,7 +12,7 @@ Autonomous AI Agent for WordPress — executes real actions instead of just gene
 
 == Description ==
 
-**WP DXTechAI Claw Agent** is an AI Agent plugin for WordPress, powered by a ReAct (Reason + Act) loop. The Agent doesn't just answer questions — it **executes actions directly** on your WordPress site.
+**WP KOMIX AI** is an AI Agent plugin for WordPress, powered by a ReAct (Reason + Act) loop. The Agent doesn't just answer questions — it **executes actions directly** on your WordPress site.
 
 = Key Features =
 
@@ -83,17 +83,17 @@ Autonomous AI Agent for WordPress — executes real actions instead of just gene
 
 **Method 1: Install from WordPress.org (Recommended)**
 1. In WP Admin → Plugins → Add New
-2. Search for **"DXTechAI Claw Agent"**
+2. Search for **"KOMIX AI"**
 3. Click **Install Now** → **Activate**
-4. Go to **DXTechAI Claw Agent** in the admin menu → configure your API key
+4. Go to **KOMIX AI** in the admin menu → configure your API key
 5. Press `Ctrl+I` or `Ctrl+G` on any admin page to start using the agent
 
 **Method 2: ZIP Upload**
-1. Download the latest ZIP from [WordPress.org](https://wordpress.org/plugins/dxtechai-claw-agent/) or [GitHub Releases](https://github.com/dx-tech-ai/wp-open-claw/releases)
+1. Download the latest ZIP from [WordPress.org](https://wordpress.org/plugins/komix-ai/) or [GitHub Releases](https://github.com/komix-ai/komix-ai/releases)
 2. In WP Admin → Plugins → Add New → Upload Plugin
 3. Choose the downloaded ZIP file and click Install Now
 4. Activate the plugin
-5. Configure your API key in the DXTechAI Claw Agent settings page
+5. Configure your API key in the KOMIX AI settings page
 
 == Configuration ==
 
@@ -120,7 +120,7 @@ Choose one of four providers:
 Control the AI agent directly from Telegram:
 
 1. Create a bot via [@BotFather](https://t.me/BotFather) on Telegram
-2. Copy the Bot Token to **DXTechAI Claw Agent → Telegram → Bot Token**
+2. Copy the Bot Token to **KOMIX AI → Telegram → Bot Token**
 3. Add your Telegram Chat ID to **Allowed Chat IDs** (send a message to your bot, then use the Telegram Bot API `getUpdates` method to find your chat ID)
 4. Click **Register Webhook** to connect your site to Telegram
 5. Send messages to your bot — the AI agent will respond!
@@ -140,8 +140,8 @@ Control the AI agent directly from Telegram:
 Control the AI agent directly from Discord via slash commands (`/agent`) and interaction buttons:
 
 1. Create an Application in the [Discord Developer Portal](https://discord.com/developers/applications)
-2. Copy the **Bot Token**, **Application ID**, and **Public Key** to the DXTechAI Claw Agent settings
-3. Set your Interactions Endpoint URL in Discord to: `https://your-domain/wp-json/dxtechai-claw-agent/v1/discord/interactions`
+2. Copy the **Bot Token**, **Application ID**, and **Public Key** to the KOMIX AI settings
+3. Set your Interactions Endpoint URL in Discord to: `https://your-domain/wp-json/komix-ai/v1/discord/interactions`
 4. Use the **Sync Commands** button in the plugin settings to register the `/agent` slash command
 5. Use `/agent` in your Discord server to command the agent
 
@@ -251,7 +251,7 @@ Yes! The plugin fully supports Discord. Configure your Discord Bot settings, set
 == Changelog ==
 
 = 1.0.1 =
-* Rebranded to DXTechAI Claw Agent for compliance purposes.
+* Rebranded to KOMIX AI for compliance purposes.
 * Updated standard asset handlers (JS/CSS enqueues).
 * Added mandatory documentation links for Pexels and Unsplash AI fallback integrations.
 * Resolved `sanitize_text_field` bug corrupting LLM API keys on save.
