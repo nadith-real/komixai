@@ -5,7 +5,7 @@
          colors="true"
          testdox="true">
     <testsuites>
-        <testsuite name="WP Open Claw Unit Tests">
+        <testsuite name="KOMIX AI Unit Tests">
             <directory>tests/</directory>
         </testsuite>
     </testsuites>

@@ -21,13 +21,14 @@
 | 🔌 **Multi LLM Provider** | OpenAI (GPT-4o) · Google Gemini (2.5 Flash/Pro) · Anthropic Claude (Sonnet 4) · Cloudflare Workers AI (Free) |
 | 🔄 **Multi-Key & Failover** | Gemini supports up to 5 API keys with round-robin rotation + auto failover to Cloudflare on quota exhaustion |
 | 🛒 **WooCommerce Ready** | Auto-activates product, order, and customer management tools |
-| 💾 **Session Persistence** | Saves session state via WordPress transients |
+| 💾 **Session Persistence** | Admin chats and memories persist in per-user WordPress options until deleted or uninstalled |
 | 🔍 **Web Research** | Direct web search (free DuckDuckGo or Google CSE) |
+| 📱 **Telegram Bot** | Approve or reject actions with inline buttons |
 | 💬 **Discord Bot** | Control WordPress from Discord slash commands with Approve/Reject buttons |
 
-## 🛠️ 11 Built-in Tools
+## 🛠️ 12 Built-in Tools
 
-### WordPress Core (8 tools)
+### WordPress Core (9 tools)
 
 | # | Tool | Function Name | Capability |
 |---|------|---------------|------------|
@@ -39,14 +40,15 @@
 | 6 | **Page Manager** | `wp_page_manager` | Create/edit/delete/list Pages, supports templates & sub-pages |
 | 7 | **User Inspector** | `wp_user_inspector` | View user list, details, statistics by role |
 | 8 | **Analytics Reader** | `wp_analytics_reader` | Post statistics, comments, content overview |
+| 9 | **Report & Analytics** | `wp_report` | Dashboard and order, product and content reports |
 
 ### WooCommerce (3 tools — auto-activated)
 
 | # | Tool | Function Name | Capability |
 |---|------|---------------|------------|
-| 9 | **Product Manager** | `woo_product_manager` | CRUD products (name, price, SKU, stock, images), manage categories |
-| 10 | **Order Inspector** | `woo_order_inspector` | View orders, update status, revenue statistics |
-| 11 | **Customer Inspector** | `woo_customer_inspector` | View/search customers, statistics, top customers |
+| 10 | **Product Manager** | `woo_product_manager` | CRUD products (name, price, SKU, stock, images), manage categories |
+| 11 | **Order Inspector** | `woo_order_inspector` | View orders, update status, revenue statistics |
+| 12 | **Customer Inspector** | `woo_customer_inspector` | View/search customers, statistics, top customers |
 
 ## 🏗️ Architecture
 

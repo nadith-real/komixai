@@ -58,15 +58,23 @@ class StreamHandler {
             wp_send_json_error('Message is required', 400);
         }
 
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            wp_send_json_error('Another chat operation is in progress. Try again.', 409);
+        }
         if (empty($session_id) || $session_id === 'null') {
             // Create a new chat in the persistent store.
-            $store     = new SessionStore();
             $new_chat  = $store->create($user_id, 'New Chat');
             $session_id = $new_chat['id'];
         }
 
         if (! $this->validate_session_id($session_id)) {
             wp_send_json_error('Invalid session ID', 400);
+        }
+
+        $session = $store->get($user_id, $session_id);
+        if (! $session) {
+            wp_send_json_error('Chat not found.', 404);
         }
 
         // Clean all output buffers — critical for SSE.
@@ -83,7 +91,6 @@ class StreamHandler {
         // Send session ID immediately.
         $this->sse_send(['type' => 'session', 'session_id' => $session_id]);
 
-        $store  = new SessionStore();
         $kernel = new Kernel();
 
         // Apply model selector override (provider + model) if provided.
@@ -92,11 +99,8 @@ class StreamHandler {
         }
 
         // Restore session from persistent store.
-        $session = $store->get($user_id, $session_id);
-        if ($session) {
-            $kernel->setMessages($session['messages'] ?? []);
-            $kernel->setPendingActions($session['pending_actions'] ?? []);
-        }
+        $kernel->setMessages($session['messages'] ?? []);
+        $kernel->setPendingActions($session['pending_actions'] ?? []);
 
         if (function_exists('set_time_limit')) {
             // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged

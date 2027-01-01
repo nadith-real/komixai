@@ -32,6 +32,16 @@ if (file_exists(KOMIX_PATH . 'vendor/autoload.php')) {
     require_once KOMIX_PATH . 'vendor/autoload.php';
 }
 
+// WordPress daily cleanup. Legacy receipts have no matching expiry and must stay.
+add_action('wp_scheduled_delete', static function (): void {
+    global $wpdb;
+    $wpdb->query($wpdb->prepare(
+        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s
+         AND option_value LIKE 'until:%%' AND CAST(SUBSTRING(option_value, 7) AS UNSIGNED) < %d",
+        $wpdb->esc_like('komix_decision_') . '%', time() - DAY_IN_SECONDS
+    ));
+});
+
 /**
  * Plugin activation.
  */

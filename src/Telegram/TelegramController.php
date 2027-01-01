@@ -275,6 +275,10 @@ class TelegramController {
             $steps  = [$result];
         }
 
+        if (! empty($steps[0]['conflict'])) {
+            return;
+        }
+
         // Save updated session.
         set_transient($this->sessionKey($chat_id), [
             'messages'        => $kernel->getMessages(),

@@ -130,7 +130,7 @@ class GeminiClient implements ClientInterface {
             ];
         }
 
-        return $this->parseResponse($data);
+        return is_array($data) ? $this->parseResponse($data) : ['error' => true, 'message' => 'Invalid provider response.'];
     }
 
     /**
@@ -152,7 +152,7 @@ class GeminiClient implements ClientInterface {
         foreach ($result['tool_calls'] as $tc) {
             yield [
                 'type'      => 'tool_call',
-                'id'        => $tc['id'],
+                'id'        => $tc['id'] ?? wp_generate_uuid4(),
                 'name'      => $tc['name'],
                 'arguments' => $tc['arguments'],
             ];
@@ -309,6 +309,9 @@ class GeminiClient implements ClientInterface {
                 $content .= $part['text'];
             }
             if (isset($part['functionCall'])) {
+                if (! is_array($part['functionCall']['args'] ?? []) || ! isset($part['functionCall']['name'])) {
+                    return ['error' => true, 'message' => 'Invalid tool call from provider.'];
+                }
                 $toolCalls[] = [
                     'id'        => 'gemini_' . wp_generate_uuid4(),
                     'name'      => $part['functionCall']['name'],

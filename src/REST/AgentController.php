@@ -242,10 +242,13 @@ class AgentController {
         $provider   = $request->get_param('provider');
         $model      = $request->get_param('model');
         $user_id    = get_current_user_id();
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
 
         if (empty($session_id) || $session_id === 'null') {
             // Create a new chat in the persistent store.
-            $store  = new SessionStore();
             $new    = $store->create($user_id, 'New Chat');
             $session_id = $new['id'];
         }
@@ -257,7 +260,6 @@ class AgentController {
             ], 400);
         }
 
-        $store  = new SessionStore();
         $kernel = new Kernel();
 
         // Apply model selector override (provider + model) if provided.
@@ -267,10 +269,11 @@ class AgentController {
 
         // Restore session from persistent store.
         $session = $store->get($user_id, $session_id);
-        if ($session) {
-            $kernel->setMessages($session['messages'] ?? []);
-            $kernel->setPendingActions($session['pending_actions'] ?? []);
+        if (! $session) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Chat not found.'], 404);
         }
+        $kernel->setMessages($session['messages'] ?? []);
+        $kernel->setPendingActions($session['pending_actions'] ?? []);
 
         if (function_exists('set_time_limit')) {
             // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged
@@ -311,6 +314,10 @@ class AgentController {
         $approved   = $request->get_param('approved');
         $session_id = $request->get_param('session_id');
         $user_id    = get_current_user_id();
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
 
         if (! $this->validate_session_id($session_id) || ! $this->validate_session_id($action_id)) {
             return new WP_REST_Response([
@@ -319,7 +326,6 @@ class AgentController {
             ], 400);
         }
 
-        $store  = new SessionStore();
         $session = $store->get($user_id, $session_id);
         if (! $session) {
             return new WP_REST_Response([
@@ -337,6 +343,10 @@ class AgentController {
         } else {
             $result = $kernel->rejectAction($action_id);
             $steps  = [$result];
+        }
+
+        if (! empty($steps[0]['conflict'])) {
+            return new WP_REST_Response(['success' => false, 'message' => $steps[0]['content']], 409);
         }
 
         $store->save($user_id, $session_id, [
@@ -370,8 +380,11 @@ class AgentController {
      * Create a new chat.
      */
     public function create_chat(WP_REST_Request $request): WP_REST_Response {
-        $store   = new SessionStore();
         $user_id = get_current_user_id();
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
 
         $new = $store->create($user_id, 'New Chat');
 
@@ -415,8 +428,11 @@ class AgentController {
      * Delete a chat.
      */
     public function delete_chat(WP_REST_Request $request): WP_REST_Response {
-        $store   = new SessionStore();
         $user_id = get_current_user_id();
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
         $chat_id = $request->get_param('chat_id');
 
         if (! $this->validate_session_id($chat_id)) {
@@ -444,8 +460,11 @@ class AgentController {
      * Rename a chat.
      */
     public function rename_chat(WP_REST_Request $request): WP_REST_Response {
-        $store   = new SessionStore();
         $user_id = get_current_user_id();
+        $store = new SessionStore();
+        if (! $store->beginWrite($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
         $chat_id = $request->get_param('chat_id');
         $title   = $request->get_param('title');
 

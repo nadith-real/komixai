@@ -119,10 +119,12 @@ class Kernel {
         $steps = [];
 
         if (mb_strlen($userMessage) > self::MAX_MESSAGE_LENGTH) {
-            return [[
+            $step = [
                 'type'    => 'error',
                 'content' => sprintf('Message too long. Maximum %d characters allowed.', self::MAX_MESSAGE_LENGTH),
-            ]];
+            ];
+            if ($onStep) $onStep($step);
+            return [$step];
         }
 
         // Build system prompt with fresh site context.
@@ -282,11 +284,8 @@ class Kernel {
     public function confirmAction(string $actionId): array {
         $action = $this->pendingActions[$actionId] ?? null;
 
-        if (! $action) {
-            return [[
-                'type'    => 'error',
-                'content' => 'Action not found or already processed.',
-            ]];
+        if (! $action || ! $this->claimDecision($actionId)) {
+            return [$this->decisionConflict()];
         }
 
         // Execute the confirmed tool.
@@ -301,13 +300,13 @@ class Kernel {
             'content' => $result,
         ];
 
-        // Feed the execution result back into conversation history.
-        $this->messages[] = [
-            'role'         => 'tool',
-            'tool_call_id' => $action['tool_call_id'],
-            'tool_name'    => $action['tool_name'],
-            'content'      => wp_json_encode($result),
-        ];
+        $this->finishDecision($action, $result);
+
+        if (! empty($result['success']) && ! empty($action['remaining'])) {
+            if ($this->processToolCalls(['tool_calls' => $action['remaining']], $steps) === 'pause') {
+                return $steps;
+            }
+        }
 
         // Resume the ReAct loop so the agent can continue with remaining tasks.
         $remainingSteps = $this->resumeLoop();
@@ -430,7 +429,8 @@ class Kernel {
             'tool_calls' => [],
         ];
 
-        foreach ($response['tool_calls'] as $toolCall) {
+        $calls = array_values($response['tool_calls']);
+        foreach ($calls as $index => $toolCall) {
             $assistantMessage['tool_calls'][] = [
                 'id'       => $toolCall['id'],
                 'type'     => 'function',
@@ -458,6 +458,9 @@ class Kernel {
                 $this->pendingActions[$actionId] = [
                     'tool_name'    => $toolCall['name'],
                     'params'       => $toolCall['arguments'],
+                    'expires_at'   => time() + 7 * 86400,
+                    'message'      => $observation['message'],
+                    'remaining'    => array_slice($calls, $index + 1),
                     'tool_call_id' => $toolCall['id'],
                 ];
 
@@ -517,14 +520,50 @@ class Kernel {
      * Reject a pending action.
      */
     public function rejectAction(string $actionId): array {
-        if (isset($this->pendingActions[$actionId])) {
-            unset($this->pendingActions[$actionId]);
+        $action = $this->pendingActions[$actionId] ?? null;
+        if (! $action || ! $this->claimDecision($actionId)) {
+            return $this->decisionConflict();
         }
+        unset($this->pendingActions[$actionId]);
+        $message = 'Action rejected by user.';
+        $this->finishDecision($action, ['status' => 'rejected', 'message' => $message]);
+        return ['type' => 'response', 'content' => $message];
+    }
 
+    // The unique option_name index arbitrates simultaneous approvals and rejections.
+    // Keep the claim even after a timeout: the tool may already have changed data.
+    private function claimDecision(string $id): bool {
+        global $wpdb;
+        $expiry = $this->pendingActions[$id]['expires_at'] ?? null;
+        if ($expiry !== null && $expiry <= time()) {
+            return false;
+        }
+        return 1 === $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+            'komix_decision_' . $id,
+            $expiry === null ? (string) time() : "until:$expiry"
+        ));
+    }
+
+    private function decisionConflict(): array {
         return [
-            'type'    => 'response',
-            'content' => 'Action rejected by user.',
+            'type' => 'error',
+            'conflict' => true,
+            'content' => 'Cannot process this action. Refresh and verify its status.',
         ];
+    }
+
+    private function finishDecision(array $action, array $result): void {
+        // Replace the placeholder in place, including in sessions saved by older versions.
+        for ($i = count($this->messages) - 1; $i >= 0; --$i) {
+            $message = $this->messages[$i];
+            if (($message['role'] ?? '') === 'tool'
+                && ($message['tool_call_id'] ?? null) === $action['tool_call_id']
+                && (json_decode($message['content'], true)['status'] ?? '') === 'pending_confirmation') {
+                $this->messages[$i]['content'] = wp_json_encode($result);
+                return;
+            }
+        }
     }
 
     /**
@@ -538,7 +577,14 @@ class Kernel {
      * Set pending actions (from session restore).
      */
     public function setPendingActions(array $actions): void {
-        $this->pendingActions = $actions;
+        $this->pendingActions = [];
+        foreach ($actions as $id => $action) {
+            if (($action['expires_at'] ?? PHP_INT_MAX) <= time()) {
+                $this->finishDecision($action, ['status' => 'expired']);
+            } else {
+                $this->pendingActions[$id] = $action;
+            }
+        }
     }
 
     /**
@@ -572,6 +618,10 @@ class Kernel {
         $systemMsg   = $this->messages[0];
         $recentMsgs  = array_slice($this->messages, -$keepCount);
 
+        // Never start retained history with a result whose tool call was dropped.
+        while (($recentMsgs[0]['role'] ?? '') === 'tool') {
+            array_shift($recentMsgs);
+        }
         $this->messages = array_merge([$systemMsg], $recentMsgs);
     }
 

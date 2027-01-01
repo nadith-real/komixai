@@ -179,6 +179,11 @@ class ProductTool implements ToolInterface, DynamicConfirmInterface {
 
         $action = sanitize_text_field($params['action'] ?? '');
 
+        if (in_array($action, ['create', 'update'], true) && isset($params['stock_quantity'])
+            && filter_var($params['stock_quantity'], FILTER_VALIDATE_INT) === false) {
+            return ['success' => false, 'data' => null, 'message' => 'Stock quantity must be an integer.'];
+        }
+
         switch ($action) {
             case 'create':
                 return $this->createProduct($params);
@@ -226,7 +231,7 @@ class ProductTool implements ToolInterface, DynamicConfirmInterface {
         }
         if (isset($p['stock_quantity'])) {
             $product->set_manage_stock(true);
-            $product->set_stock_quantity(absint($p['stock_quantity']));
+            $product->set_stock_quantity((int) $p['stock_quantity']);
         }
         if (isset($p['stock_status'])) {
             $product->set_stock_status(sanitize_text_field($p['stock_status']));
@@ -288,7 +293,7 @@ class ProductTool implements ToolInterface, DynamicConfirmInterface {
         }
         if (isset($p['stock_quantity'])) {
             $product->set_manage_stock(true);
-            $product->set_stock_quantity(absint($p['stock_quantity']));
+            $product->set_stock_quantity((int) $p['stock_quantity']);
         }
         if (isset($p['stock_status'])) {
             $product->set_stock_status(sanitize_text_field($p['stock_status']));

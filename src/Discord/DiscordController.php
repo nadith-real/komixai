@@ -363,6 +363,10 @@ class DiscordController {
                 $steps = [$kernel->rejectAction($actionId)];
             }
 
+            if (! empty($steps[0]['conflict'])) {
+                return;
+            }
+
             set_transient($this->sessionKey($channelId, $userId), [
                 'messages'        => $kernel->getMessages(),
                 'pending_actions' => $kernel->getPendingActions(),

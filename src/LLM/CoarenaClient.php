@@ -75,9 +75,9 @@ class CoarenaClient implements ClientInterface {
             ];
         }
 
-        $choice = $data['choices'][0] ?? [];
+        $choice = $data['choices'][0] ?? null;
 
-        return $this->parseChoice($choice);
+        return is_array($choice) ? $this->parseChoice($choice) : ['error' => true, 'message' => 'Invalid provider response.'];
     }
 
     /**
@@ -105,7 +105,7 @@ class CoarenaClient implements ClientInterface {
         foreach ($result['tool_calls'] as $tc) {
             yield [
                 'type'      => 'tool_call',
-                'id'        => $tc['id'],
+                'id'        => $tc['id'] ?? wp_generate_uuid4(),
                 'name'      => $tc['name'],
                 'arguments' => $tc['arguments'],
             ];
@@ -131,10 +131,17 @@ class CoarenaClient implements ClientInterface {
 
         if (! empty($message['tool_calls'])) {
             foreach ($message['tool_calls'] as $tc) {
+                $arguments = $tc['function']['arguments'] ?? null;
+                if (is_string($arguments)) {
+                    $arguments = json_decode($arguments, true);
+                }
+                if (! is_array($arguments) || ! is_string($tc['function']['name'] ?? null)) {
+                    return ['error' => true, 'message' => 'Invalid tool call from provider.'];
+                }
                 $result['tool_calls'][] = [
                     'id'        => $tc['id'] ?? ('co_' . wp_generate_uuid4()),
                     'name'      => $tc['function']['name'],
-                    'arguments' => json_decode($tc['function']['arguments'], true) ?? [],
+                    'arguments' => $arguments,
                 ];
             }
         }
