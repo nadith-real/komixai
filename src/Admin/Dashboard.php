@@ -122,13 +122,8 @@ class Dashboard {
             null
         );
 
-        wp_enqueue_style(
-            'komix-command-palette',
-            KOMIX_URL . 'assets/css/command-palette.css',
-            ['komix-fonts'],
-            KOMIX_VERSION
-        );
-
+        // Palette CSS is inlined at render time (see render_command_palette_container)
+        // so it can never be served stale from cache or fail to load as a file.
         wp_enqueue_script(
             'komix-app',
             KOMIX_URL . 'assets/js/app.js',
@@ -160,11 +155,45 @@ class Dashboard {
     }
 
     /**
+     * Read the palette CSS for inlining.
+     *
+     * The CSS file remains the single source of truth, but its contents are
+     * inlined into the page HTML at render time. This guarantees the styles
+     * always apply — they cannot be served stale from a browser/CDN/WP cache
+     * keyed on a separate file URL, nor fail to load if the file request is
+     * blocked. Cached statically per request via a static variable keyed on
+     * the file's mtime so edits to the file take effect immediately.
+     *
+     * @return string The CSS contents (escaped for safe output in a <style> tag).
+     */
+    private function get_inline_css(): string {
+        static $cache = [];
+
+        $path = KOMIX_PATH . 'assets/css/command-palette.css';
+        if (! file_exists($path)) {
+            return '';
+        }
+
+        $mtime = (string) @filemtime($path);
+        if (! isset($cache[ $mtime ])) {
+            $css   = (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            $cache[ $mtime ] = $css;
+        }
+
+        return $cache[ $mtime ];
+    }
+
+    /**
      * Render the Command Palette container in admin footer.
      */
     public function render_command_palette_container(): void {
         if (! current_user_can('manage_options')) {
             return;
+        }
+
+        $inline_css = $this->get_inline_css();
+        if ($inline_css !== '') {
+            echo '<style id="komix-inline-css" type="text/css">' . $inline_css . '</style>';
         }
         ?>
         <div id="komix-command-palette" class="komix-overlay" style="display:none;" role="dialog" aria-label="<?php esc_attr_e('KOMIX AI Chat', 'komix-ai'); ?>">

@@ -364,7 +364,7 @@
         el.className = 'komix-msg ' + (kind === 'user' ? 'user' : 'ai');
         const avatar = kind === 'user' ? 'Y' : '✦';
         const role = kind === 'user' ? '' : '<div class="komix-msg-role">KOMIX AI</div>';
-        const body = kind === 'user' ? escapeHtml(text) : renderContentWithCode(text);
+        const body = kind === 'user' ? escapeHtml(text) : renderMarkdown(text);
 
         el.innerHTML =
             '<div class="komix-msg-avatar ' + kind + '">' + avatar + '</div>' +
@@ -422,7 +422,16 @@
         updateWelcome();
     }
 
-    function renderContentWithCode(text) {
+    /* ------------------------------------------------------------------ */
+    /* Markdown rendering                                                   */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Render markdown (bold, italic, headers, lists, tables, links, code
+     * blocks, etc.) into safe HTML. All text is escaped first; only known
+     * safe tags are emitted. Code-block contents are never markdown-processed.
+     */
+    function renderMarkdown(text) {
         const parts = String(text).split(/```/);
         let html = '';
         for (let i = 0; i < parts.length; i++) {
@@ -438,10 +447,185 @@
                 html += '<div class="komix-code-block"><div class="komix-code-head"><span>' + escapeHtml(lang || 'code') +
                         '</span><button type="button" class="komix-code-copy">Copy</button></div><pre>' + escapeHtml(code) + '</pre></div>';
             } else {
-                html += escapeHtml(part).replace(/\n/g, '<br>');
+                html += renderMarkdownBlock(part);
             }
         }
         return html;
+    }
+
+    function renderMarkdownBlock(text) {
+        const lines = String(text).split('\n');
+        let html = '';
+        let i = 0;
+        let inUl = false, inOl = false, inQuote = false;
+
+        function closeBlocks() {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (inQuote) { html += '</blockquote>'; inQuote = false; }
+        }
+
+        function isPlainLine(line) {
+            return !/^\s*$/.test(line)
+                && !/^\s*([-*_])\1{2,}\s*$/.test(line)
+                && !/^#{1,6}\s+/.test(line)
+                && !/^\s*\|.*\|\s*$/.test(line)
+                && !/^\s*>\s?/.test(line)
+                && !/^\s*[-*+]\s+/.test(line)
+                && !/^\s*\d+[.)]\s+/.test(line);
+        }
+
+        while (i < lines.length) {
+            const line = lines[i];
+            const next = lines[i + 1];
+
+            // Blank line — close open blocks.
+            if (/^\s*$/.test(line)) { closeBlocks(); i++; continue; }
+
+            // Horizontal rule.
+            if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { closeBlocks(); html += '<hr />'; i++; continue; }
+
+            // Header.
+            const h = line.match(/^(#{1,6})\s+(.*)$/);
+            if (h) {
+                closeBlocks();
+                const level = h[1].length;
+                html += '<h' + level + '>' + renderInline(h[2]) + '</h' + level + '>';
+                i++; continue;
+            }
+
+            // Table (header row + separator row).
+            if (/^\s*\|.*\|\s*$/.test(line) && next && /^\s*\|?[\s:|-]+\|?\s*$/.test(next) && /-/.test(next)) {
+                closeBlocks();
+                const tbl = renderTable(lines, i);
+                html += tbl.html;
+                i = tbl.next;
+                continue;
+            }
+
+            // Blockquote.
+            if (/^\s*>\s?/.test(line)) {
+                if (!inQuote) { closeBlocks(); html += '<blockquote>'; inQuote = true; }
+                html += '<p>' + renderInline(line.replace(/^\s*>\s?/, '')) + '</p>';
+                i++; continue;
+            }
+
+            // Unordered list.
+            const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+            if (ul) {
+                if (!inUl) { closeBlocks(); html += '<ul>'; inUl = true; }
+                html += '<li>' + renderInline(ul[1]) + '</li>';
+                i++; continue;
+            }
+
+            // Ordered list.
+            const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+            if (ol) {
+                if (!inOl) { closeBlocks(); html += '<ol>'; inOl = true; }
+                html += '<li>' + renderInline(ol[1]) + '</li>';
+                i++; continue;
+            }
+
+            // Paragraph — collect consecutive plain lines.
+            closeBlocks();
+            let para = '';
+            while (i < lines.length && isPlainLine(lines[i])) {
+                para += (para ? '<br>' : '') + renderInline(lines[i]);
+                i++;
+            }
+            html += '<p>' + para + '</p>';
+        }
+        closeBlocks();
+        return html;
+    }
+
+    function renderTable(lines, start) {
+        const header = splitTableRow(lines[start]);
+        const rows = [];
+        let i = start + 2;
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]) && !/^\s*$/.test(lines[i])) {
+            rows.push(splitTableRow(lines[i]));
+            i++;
+        }
+        let html = '<div class="komix-table-wrap"><table><thead><tr>';
+        header.forEach(function (c) { html += '<th>' + renderInline(c) + '</th>'; });
+        html += '</tr></thead><tbody>';
+        rows.forEach(function (r) {
+            html += '<tr>';
+            r.forEach(function (c) { html += '<td>' + renderInline(c) + '</td>'; });
+            html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        return { html: html, next: i };
+    }
+
+    function splitTableRow(line) {
+        return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(function (c) { return c.trim(); });
+    }
+
+    function renderInline(text) {
+        // Escape HTML first (content is untrusted LLM output).
+        let t = escapeHtml(text);
+
+        // Protect inline code, images, and links as placeholders BEFORE running
+        // bold/italic/strikethrough. Generated HTML (e.g. target="_blank") and
+        // the placeholder tokens themselves contain underscores/asterisks that
+        // would otherwise be mangled by the italic/bold regexes.
+        const codes = [];
+        const images = [];
+        const links = [];
+
+        // Inline code: `code`
+        t = t.replace(/`([^`]+)`/g, function (m, code) {
+            codes.push(code);
+            return '@@KOMIXCODE' + (codes.length - 1) + '@@';
+        });
+
+        // Images: ![alt](url)
+        t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) {
+            const s = safeUrl(src);
+            images.push(s ? '<img src="' + s + '" alt="' + alt + '" />' : alt);
+            return '@@KOMIXIMG' + (images.length - 1) + '@@';
+        });
+
+        // Links: [text](url)
+        t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, label, href) {
+            const s = safeUrl(href);
+            links.push(s ? '<a href="' + s + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : label);
+            return '@@KOMIXLNK' + (links.length - 1) + '@@';
+        });
+
+        // Bold.
+        t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        t = t.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+
+        // Italic (avoid matching ** / __).
+        t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+        t = t.replace(/(^|[^_])_([^_\n]+)_/g, '$1<em>$2</em>');
+
+        // Strikethrough.
+        t = t.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+        // Restore protected tokens (placeholders contain no markdown chars,
+        // so the regexes above left them untouched).
+        links.forEach(function (html, idx) {
+            t = t.replace('@@KOMIXLNK' + idx + '@@', html);
+        });
+        images.forEach(function (html, idx) {
+            t = t.replace('@@KOMIXIMG' + idx + '@@', html);
+        });
+        codes.forEach(function (code, idx) {
+            t = t.replace('@@KOMIXCODE' + idx + '@@', '<code>' + code + '</code>');
+        });
+
+        return t;
+    }
+
+    function safeUrl(url) {
+        const u = String(url).trim();
+        if (/^(https?:|mailto:)/i.test(u)) return u;
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) return u; // relative, no protocol
+        return '#'; // reject javascript:, data:, etc.
     }
 
     function bindCodeCopy(el) {
