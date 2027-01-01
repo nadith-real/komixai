@@ -11,6 +11,8 @@ use OpenClaw\LLM\OpenAIClient;
 use OpenClaw\LLM\AnthropicClient;
 use OpenClaw\LLM\GeminiClient;
 use OpenClaw\LLM\CloudflareClient;
+use OpenClaw\LLM\OpenRouterClient;
+use OpenClaw\LLM\CoarenaClient;
 use OpenClaw\Tools\Manager;
 use OpenClaw\Actions\ContentTool;
 use OpenClaw\Actions\SystemTool;
@@ -62,6 +64,12 @@ class Kernel {
                 break;
             case 'cloudflare':
                 $this->llm = new CloudflareClient();
+                break;
+            case 'openrouter':
+                $this->llm = new OpenRouterClient();
+                break;
+            case 'coarena':
+                $this->llm = new CoarenaClient();
                 break;
             default:
                 $this->llm = new OpenAIClient();
