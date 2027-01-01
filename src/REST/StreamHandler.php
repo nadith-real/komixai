@@ -51,6 +51,8 @@ class StreamHandler {
 
         $message    = sanitize_text_field(wp_unslash($_POST['message'] ?? ''));
         $session_id = sanitize_text_field(wp_unslash($_POST['session_id'] ?? ''));
+        $provider   = sanitize_text_field(wp_unslash($_POST['provider'] ?? ''));
+        $model      = sanitize_text_field(wp_unslash($_POST['model'] ?? ''));
 
         if (empty(trim($message))) {
             wp_send_json_error('Message is required', 400);
@@ -83,6 +85,11 @@ class StreamHandler {
 
         $store  = new SessionStore();
         $kernel = new Kernel();
+
+        // Apply model selector override (provider + model) if provided.
+        if ($model !== '' || $provider !== '') {
+            $kernel->setModelOverride($provider, $model);
+        }
 
         // Restore session from persistent store.
         $session = $store->get($user_id, $session_id);

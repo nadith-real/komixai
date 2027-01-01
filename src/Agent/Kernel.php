@@ -679,4 +679,43 @@ class Kernel {
 
         return $prompt;
     }
+
+    /**
+     * Create an LLM client for a given provider, optionally overriding the model.
+     *
+     * The API key is always read from settings by the client itself; only the
+     * model is passed in, so a per-chat model override works without exposing
+     * credentials.
+     */
+    private function createClient(string $provider, ?string $model = null): ClientInterface {
+        switch ($provider) {
+            case 'anthropic':
+                return new AnthropicClient(null, $model);
+            case 'gemini':
+                return new GeminiClient(null, $model);
+            case 'cloudflare':
+                return new CloudflareClient(null, $model);
+            case 'openrouter':
+                return new OpenRouterClient(null, $model);
+            case 'coarena':
+                return new CoarenaClient(null, $model);
+            default:
+                return new OpenAIClient(null, $model);
+        }
+    }
+
+    /**
+     * Override the LLM provider and/or model for this kernel instance.
+     *
+     * Used by the chat endpoints to honour the model selector in the UI.
+     * Pass an empty provider to keep the current provider and only swap the model.
+     */
+    public function setModelOverride(string $provider, string $model): void {
+        $provider = trim($provider);
+        if ($provider === '') {
+            $settings = \OpenClaw\Admin\Settings::get_decrypted_settings();
+            $provider = $settings['llm_provider'] ?? 'openai';
+        }
+        $this->llm = $this->createClient($provider, $model !== '' ? $model : null);
+    }
 }
