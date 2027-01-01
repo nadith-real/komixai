@@ -179,7 +179,8 @@
     /* Chat list                                                           */
     /* ------------------------------------------------------------------ */
     async function loadChats() {
-        const data = await apiGet('chats');
+        const data = await apiGet('chats').catch(() => ({}));
+        if (!data.success) return addError(data.message || 'Could not load the chat list.');
         if (data.success) {
             chats = data.chats || [];
             if (!activeChatId || !chats.find(c => c.id === activeChatId)) {
@@ -228,17 +229,22 @@
         });
     }
 
+    let selectionVersion = 0;
+    let loadingChat = false;
     async function selectChat(chatId) {
         if (isProcessing) return;
-        if (actionsEl()) actionsEl().replaceChildren();
-        activeChatId = chatId;
-        sessionId = chatId;
-        saveActiveChat();
-        renderChatList();
-
-        const data = await apiGet('chats/' + encodeURIComponent(chatId));
-        if (chatId !== activeChatId || isProcessing) return;
+        loadingChat = true;
+        const selection = ++selectionVersion;
+        const previous = activeChatId;
+        const data = await apiGet('chats/' + encodeURIComponent(chatId)).catch(() => ({}));
+        if (selection !== selectionVersion) return;
+        loadingChat = false;
+        if (previous !== activeChatId || isProcessing) return;
         if (data.success && data.chat) {
+            activeChatId = chatId;
+            sessionId = chatId;
+            saveActiveChat();
+            renderChatList();
             renderHistory(data.chat.messages || []);
             for (const [id, action] of Object.entries(data.chat.pending_actions || {})) {
                 if (action.expires_at && action.expires_at * 1000 <= Date.now()) continue;
@@ -246,7 +252,7 @@
             }
             scrollToBottom();
         } else {
-            clearLog();
+            return addError(data.message || 'Could not load this chat. Please try again.');
         }
         restoreDraft();
     }
@@ -750,7 +756,7 @@
     }
 
     async function sendMessage(message) {
-        if (isProcessing || !message.trim()) return;
+        if (loadingChat || isProcessing || !message.trim()) return;
         isProcessing = true;
         if (sendBtn()) sendBtn().disabled = true;
         try { localStorage.removeItem(KEY_DRAFT_INPUT); } catch (e) {}
@@ -773,7 +779,7 @@
 
             await readChatStream(formData);
         } catch (err) {
-            addError('Network error: ' + err.message);
+            addError(err.message);
         } finally {
             isProcessing = false;
             removeTyping();
@@ -801,7 +807,7 @@
             }
             await readChatStream(formData);
         } catch (err) {
-            addError('Network error: ' + err.message);
+            addError(err.message);
         } finally {
             isProcessing = false;
             removeTyping();
@@ -862,7 +868,7 @@
 
     async function handleConfirmation(actionId, approved) {
         const card = document.getElementById('komix-action-' + actionId);
-        if (isProcessing || !card) return;
+        if (loadingChat || isProcessing || !card) return;
         isProcessing = true;
         card.querySelectorAll('button').forEach(button => button.disabled = true);
         try {
@@ -961,7 +967,7 @@
         const btn = sendBtn();
         if (btn) btn.addEventListener('click', function () {
             const inp = input();
-            if (inp && inp.value.trim()) {
+            if (!loadingChat && !isProcessing && inp && inp.value.trim()) {
                 sendMessage(inp.value.trim());
                 inp.value = '';
                 autoResize(inp);
@@ -974,7 +980,7 @@
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     const val = inp.value.trim();
-                    if (val) { sendMessage(val); inp.value = ''; autoResize(inp); }
+                    if (!loadingChat && !isProcessing && val) { sendMessage(val); inp.value = ''; autoResize(inp); }
                 }
             });
             inp.addEventListener('input', function () { autoResize(inp); saveDraft(); });

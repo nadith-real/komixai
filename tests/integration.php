@@ -25,3 +25,18 @@ if (class_exists('WooCommerce')) {
 } else {
     $check(! $result['success'], 'Missing WooCommerce not handled');
 }
+
+// Browsing must still work when every AI request slot is occupied.
+$key = 'komix_ai_requests_' . $user;
+delete_transient($key);
+for ($i = 0; $i < 20; ++$i) {
+    $check(OpenClaw\REST\ChatRateLimit::consume($user) === null, 'Premature throttling');
+}
+$check(OpenClaw\REST\ChatRateLimit::consume($user) !== null, 'Missing AI request limit');
+foreach (['/chats', '/chats/' . $chat['id'], '/memory'] as $path) {
+    $response = rest_do_request(new WP_REST_Request('GET', '/komix-ai/v1' . $path));
+    $check($response->get_status() === 200, 'Browsing blocked: ' . $path);
+}
+set_transient($key, array_merge([time() - 61], array_fill(0, 19, time())), 60);
+$check(OpenClaw\REST\ChatRateLimit::consume($user) === null, 'Old requests did not expire independently');
+delete_transient($key);

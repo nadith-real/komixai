@@ -128,7 +128,7 @@ class Dashboard {
             'komix-app',
             KOMIX_URL . 'assets/js/app.js',
             [],
-            KOMIX_VERSION,
+            KOMIX_VERSION . '.' . filemtime(KOMIX_PATH . 'assets/js/app.js'),
             true
         );
 
