@@ -3,6 +3,91 @@
    Anthropic-inspired grey-white theme · sharp corners (no rounded edges)
    ========================================================================== */
 
+/* --- Page header --- */
+.komix-settings-wrap {
+    max-width: 880px;
+}
+
+.komix-settings-header {
+    margin-bottom: 20px;
+}
+
+.komix-settings-header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.komix-header-bolt {
+    font-size: 22px;
+}
+
+.komix-settings-subtitle {
+    font-size: 13px;
+    color: #6b6b6b;
+    margin: 6px 0 0;
+    line-height: 1.5;
+}
+
+/* --- Status overview --- */
+.komix-status-overview {
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+}
+
+.komix-status-overview-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #9a9a9a;
+    margin-bottom: 10px;
+}
+
+.komix-status-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.komix-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid #e0e0e0;
+    color: #6b6b6b;
+    background: #fafafa;
+}
+
+.komix-status-chip-dot {
+    width: 8px;
+    height: 8px;
+    background: #bdbdbd;
+}
+
+.komix-status-chip.is-on {
+    border-color: #1a1a1a;
+    color: #1a1a1a;
+    background: #ffffff;
+}
+
+.komix-status-chip.is-on .komix-status-chip-dot {
+    background: #00a32a;
+}
+
+.komix-status-chip.is-off .komix-status-chip-dot {
+    background: #c4c4c4;
+}
+
 /* --- Tabs --- */
 .komix-tabs {
     margin-bottom: 0;
@@ -40,19 +125,59 @@
     background: #ffffff;
     border: 1px solid #e0e0e0;
     border-top: none;
-    padding: 0 20px 16px;
+    padding: 0 20px 20px;
+}
+
+/* --- Section cards --- */
+.komix-tab-content h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 28px 0 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ececec;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.komix-tab-content h2:first-child {
+    margin-top: 18px;
+}
+
+.komix-tab-content h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 20px 0 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #ececec;
 }
 
 .komix-tab-content .form-table {
-    margin-top: 16px;
+    margin-top: 8px;
 }
 
 .komix-tab-content .form-table th,
 .komix-tab-content .form-table td {
-    padding: 12px 0;
+    padding: 14px 0;
     vertical-align: middle;
 }
 
+.komix-tab-content .form-table th {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1a1a;
+    width: 200px;
+    padding-right: 16px;
+    line-height: 1.4;
+}
+
+.komix-tab-content .form-table th label {
+    color: #1a1a1a;
+}
+
+/* --- Inputs --- */
 .komix-tab-content .form-table input[type="text"],
 .komix-tab-content .form-table input[type="password"],
 .komix-tab-content .form-table select,
@@ -63,7 +188,10 @@
     font-size: 13px;
     color: #1a1a1a;
     outline: none;
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    width: 100%;
+    max-width: 520px;
+    font-family: inherit;
 }
 
 .komix-tab-content .form-table input[type="text"]:focus,
@@ -72,28 +200,86 @@
 .komix-tab-content .form-table textarea:focus {
     border-color: #1a1a1a;
     background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.08);
 }
 
-/* --- Section headings --- */
-.komix-tab-content h3 {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1a1a1a;
-    margin: 24px 0 8px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #ececec;
-}
-
-.komix-tab-content h3:first-child {
-    margin-top: 16px;
+.komix-tab-content .form-table select {
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
 }
 
 /* --- Description text --- */
-.komix-tab-content .kmx-desc {
+.komix-tab-content .description {
     color: #6b6b6b;
     font-size: 12px;
     line-height: 1.5;
     margin: 4px 0 0;
+    max-width: 520px;
+}
+
+.komix-tab-content .description strong {
+    color: #1a1a1a;
+}
+
+/* --- Toggle switch --- */
+.komix-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.komix-toggle input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.komix-toggle-track {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    background: #e0e0e0;
+    border: 1px solid #d0d0d0;
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.komix-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border: 1px solid #d0d0d0;
+    transition: transform 0.2s, background 0.2s;
+}
+
+.komix-toggle input[type="checkbox"]:checked + .komix-toggle-track {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+}
+
+.komix-toggle input[type="checkbox"]:checked + .komix-toggle-track .komix-toggle-thumb {
+    transform: translateX(16px);
+}
+
+.komix-toggle input[type="checkbox"]:focus-visible + .komix-toggle-track {
+    box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.12);
+}
+
+.komix-toggle-label {
+    font-size: 13px;
+    color: #3d3d3d;
+    line-height: 1.4;
 }
 
 /* --- Status badges (Telegram / Discord) --- */
@@ -123,4 +309,60 @@
     padding: 1px 5px;
     font-size: 11px;
     color: #3d3d3d;
+}
+
+/* --- Provider action buttons (telegram/discord register) --- */
+.komix-tab-content .form-table td .button {
+    border-radius: 0;
+    text-shadow: none;
+    transition: opacity 0.15s, background 0.15s;
+}
+
+.komix-tab-content .form-table td .button:hover {
+    opacity: 0.85;
+}
+
+/* --- Save button --- */
+.komix-tab-content + .submit,
+.komix-tab-content ~ .submit,
+.komix-tab-content {
+    /* save button sits outside tab content */
+}
+
+.submit {
+    margin-top: 20px;
+}
+
+.submit .button-primary {
+    border-radius: 0;
+    font-weight: 600;
+    padding: 8px 32px;
+    text-shadow: none;
+}
+
+/* --- Number field --- */
+.komix-tab-content .form-table input[type="number"] {
+    max-width: 100px;
+}
+
+/* --- Responsive --- */
+@media screen and (max-width: 782px) {
+    .komix-tab-content .form-table th {
+        width: auto;
+        padding-right: 0;
+        display: block;
+        margin-bottom: 4px;
+    }
+    .komix-tab-content .form-table td {
+        display: block;
+    }
+    .komix-tab-content .form-table input[type="text"],
+    .komix-tab-content .form-table input[type="password"],
+    .komix-tab-content .form-table select,
+    .komix-tab-content .form-table textarea {
+        max-width: 100%;
+    }
+    .komix-tab-content .description {
+        max-width: 100%;
+    }
 }

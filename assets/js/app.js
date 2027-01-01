@@ -37,6 +37,8 @@
     const memoryListEl  = () => $('komix-memory-list');
     const memoryPanel   = () => $('komix-memory-panel');
     const memoryCountEl = () => $('komix-memory-count');
+    const welcomeEl    = () => $('komix-welcome');
+    const scrollBtn    = () => $('komix-scroll-bottom');
 
     /* ------------------------------------------------------------------ */
     /* API Helpers                                                         */
@@ -191,10 +193,12 @@
 
         list.innerHTML = chats.map(chat => {
             const active = chat.id === activeChatId ? ' active' : '';
+            const time = timeAgo(chat.updated_at);
             return `
                 <div class="komix-chat-item${active}" data-chat-id="${escapeAttr(chat.id)}">
                     <div class="komix-chat-item-title">${escapeHtml(chat.title || 'New Chat')}</div>
                     <div class="komix-chat-item-preview">${escapeHtml(chat.preview || '')}</div>
+                    <div class="komix-chat-item-time">${escapeHtml(time)}</div>
                     <button class="komix-chat-item-delete" data-delete-id="${escapeAttr(chat.id)}" title="Delete">&times;</button>
                 </div>
             `;
@@ -319,6 +323,7 @@
                 addLogEntryUI('observation', { message: name + ' result', data: result });
             }
         });
+        updateWelcome();
     }
 
     function clearLog() {
@@ -326,6 +331,16 @@
         if (log) log.innerHTML = '';
         const actions = actionsEl();
         if (actions) actions.innerHTML = '';
+        updateWelcome();
+    }
+
+    function updateWelcome() {
+        const welcome = welcomeEl();
+        const log = logEl();
+        if (!welcome || !log) return;
+        // Show welcome only when the log has no rendered entries.
+        const hasEntries = log.querySelector('.komix-log-entry, .komix-action-card');
+        welcome.style.display = hasEntries ? 'none' : 'flex';
     }
 
     /* ------------------------------------------------------------------ */
@@ -405,12 +420,53 @@
         entry.className = `komix-log-entry ${isUser ? 'komix-log-user' : 'komix-log-response'}`;
         const msg = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
         const displayMsg = isUser ? msg.substring(5) : msg;
+        const contentHtml = isUser
+            ? escapeHtml(displayMsg)
+            : renderContentWithCode(displayMsg);
         entry.innerHTML = `
             <span class="komix-log-icon">${isUser ? '💬' : '🤖'}</span>
-            <div class="komix-log-content">${escapeHtml(displayMsg)}</div>
+            <div class="komix-log-content">${contentHtml}</div>
         `;
+        entry.querySelectorAll('.komix-code-block-copy').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const pre = this.closest('.komix-code-block').querySelector('pre');
+                if (pre && navigator.clipboard) {
+                    navigator.clipboard.writeText(pre.textContent);
+                    const orig = this.textContent;
+                    this.textContent = '✓ Copied';
+                    setTimeout(() => { this.textContent = orig; }, 1500);
+                }
+            });
+        });
         log.appendChild(entry);
         log.scrollTop = log.scrollHeight;
+        updateWelcome();
+    }
+
+    /**
+     * Render text that may contain code blocks into safe HTML.
+     * All text is escaped; only known tags are added.
+     */
+    function renderContentWithCode(text) {
+        const parts = String(text).split(/```/);
+        let html = '';
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+            if (i % 2 === 1) {
+                let code = part;
+                const newlineIdx = code.indexOf('\n');
+                let lang = '';
+                if (newlineIdx > 0 && /^[a-zA-Z0-9_+-]+$/.test(code.substring(0, newlineIdx).trim())) {
+                    lang = code.substring(0, newlineIdx).trim();
+                    code = code.substring(newlineIdx + 1);
+                }
+                code = code.replace(/\n$/, '');
+                html += '<div class="komix-code-block"><div class="komix-code-block-header"><span>' + escapeHtml(lang || 'code') + '</span><button type="button" class="komix-code-block-copy">Copy</button></div><pre>' + escapeHtml(code) + '</pre></div>';
+            } else {
+                html += escapeHtml(part).replace(/\n/g, '<br>');
+            }
+        }
+        return html;
     }
 
     /* ------------------------------------------------------------------ */
@@ -743,6 +799,20 @@
         el.style.height = el.scrollHeight + 'px';
     }
 
+    function timeAgo(timestamp) {
+        if (!timestamp) return '';
+        const seconds = Math.floor((Date.now() / 1000) - timestamp);
+        if (seconds < 60) return 'just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return minutes + 'm ago';
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return hours + 'h ago';
+        const days = Math.floor(hours / 24);
+        if (days < 7) return days + 'd ago';
+        const d = new Date(timestamp * 1000);
+        return (d.getMonth() + 1) + '/' + d.getDate();
+    }
+
     /* ------------------------------------------------------------------ */
     /* Event Bindings (DOM Ready)                                         */
     /* ------------------------------------------------------------------ */
@@ -822,6 +892,37 @@
                     addMemory();
                 }
             });
+        }
+
+        // Welcome prompt chips — click to fill input and send.
+        document.querySelectorAll('.komix-prompt-chip').forEach(chip => {
+            chip.addEventListener('click', function () {
+                const prompt = this.getAttribute('data-prompt');
+                if (!prompt) return;
+                const inp = input();
+                if (inp) {
+                    inp.value = prompt;
+                    autoResize(inp);
+                    sendMessage(prompt);
+                    inp.value = '';
+                    autoResize(inp);
+                }
+            });
+        });
+
+        // Scroll-to-bottom button.
+        const scrollBtnEl = scrollBtn();
+        const logElRef = logEl();
+        if (scrollBtnEl && logElRef) {
+            const onScroll = function () {
+                const nearBottom = (logElRef.scrollHeight - logElRef.scrollTop - logElRef.clientHeight) < 120;
+                scrollBtnEl.classList.toggle('visible', !nearBottom);
+            };
+            logElRef.addEventListener('scroll', onScroll);
+            scrollBtnEl.addEventListener('click', function () {
+                logElRef.scrollTo({ top: logElRef.scrollHeight, behavior: 'smooth' });
+            });
+            onScroll();
         }
 
         // Initial load: chats, memory, restore last active chat.

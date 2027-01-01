@@ -612,10 +612,47 @@ class Settings {
             'telegram' => __('Telegram', 'komix-ai'),
             'discord'  => __('Discord', 'komix-ai'),
         ];
+
+        // Build a status overview of configured providers.
+        $decrypted = self::get_decrypted_settings();
+        $provider_status = [
+            'openai'    => ! empty($decrypted['openai_api_key']),
+            'anthropic' => ! empty($decrypted['anthropic_api_key']),
+            'gemini'    => ! empty($decrypted['gemini_api_key']),
+            'cloudflare' => ! empty($decrypted['cloudflare_api_token']) && ! empty($decrypted['cloudflare_account_id']),
+            'openrouter' => ! empty($decrypted['openrouter_api_key']),
+            'coarena'   => ! empty($decrypted['coarena_api_key']),
+        ];
+        $provider_labels = [
+            'openai'    => 'OpenAI',
+            'anthropic' => 'Anthropic',
+            'gemini'    => 'Gemini',
+            'cloudflare' => 'Cloudflare',
+            'openrouter' => 'OpenRouter',
+            'coarena'   => 'Coarena',
+        ];
         ?>
-        <div class="wrap">
-            <h1><?php echo esc_html(get_admin_page_title()); ?> ⚡</h1>
-            <p><?php esc_html_e('Configure your AI Agent settings. Press Ctrl+G, Ctrl+I, or Ctrl+Shift+K anywhere in admin to open the Command Palette.', 'komix-ai'); ?></p>
+        <div class="wrap komix-settings-wrap">
+            <div class="komix-settings-header">
+                <div>
+                    <h1><?php echo esc_html(get_admin_page_title()); ?> <span class="komix-header-bolt">⚡</span></h1>
+                    <p class="komix-settings-subtitle"><?php esc_html_e('Configure your AI Agent settings. Press Ctrl+G, Ctrl+I, or Ctrl+Shift+K anywhere in admin to open the Command Palette.', 'komix-ai'); ?></p>
+                </div>
+            </div>
+
+            <?php if (! empty($provider_status)): ?>
+                <div class="komix-status-overview">
+                    <div class="komix-status-overview-title"><?php esc_html_e('Provider Status', 'komix-ai'); ?></div>
+                    <div class="komix-status-chips">
+                        <?php foreach ($provider_status as $key => $configured): ?>
+                            <span class="komix-status-chip <?php echo $configured ? 'is-on' : 'is-off'; ?>">
+                                <span class="komix-status-chip-dot"></span>
+                                <?php echo esc_html($provider_labels[$key]); ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <nav class="nav-tab-wrapper komix-tabs">
                 <?php foreach ($tabs as $key => $label) : ?>
@@ -734,15 +771,14 @@ class Settings {
         $options = get_option(self::OPTION_NAME, $this->get_defaults());
         $value   = ! empty($options[$args['label_for']]);
         ?>
-        <label>
+        <label class="komix-toggle">
             <input type="checkbox"
                    id="<?php echo esc_attr($args['label_for']); ?>"
                    name="<?php echo esc_attr(self::OPTION_NAME . '[' . $args['label_for'] . ']'); ?>"
                    value="1"
                    <?php checked($value); ?> />
-            <?php if (! empty($args['description'])) : ?>
-                <?php echo esc_html($args['description']); ?>
-            <?php endif; ?>
+            <span class="komix-toggle-track"><span class="komix-toggle-thumb"></span></span>
+            <span class="komix-toggle-label"><?php echo esc_html($args['description'] ?? $args['label_for']); ?></span>
         </label>
         <?php
     }
