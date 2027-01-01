@@ -31,8 +31,6 @@ use WP_Error;
 class AgentController {
 
     private const NAMESPACE = 'komix-ai/v1';
-    private const RATE_LIMIT = 20;
-    private const RATE_WINDOW = 60;
 
     /**
      * Register REST API routes.
@@ -199,21 +197,6 @@ class AgentController {
             );
         }
 
-        // Rate limiting per user.
-        $user_id = get_current_user_id();
-        $key     = 'komix_rate_' . $user_id;
-        $count   = (int) get_transient($key);
-
-        if ($count >= self::RATE_LIMIT) {
-            return new WP_Error(
-                'rest_rate_limit',
-                esc_html__('Rate limit exceeded. Please wait before sending more requests.', 'komix-ai'),
-                ['status' => 429]
-            );
-        }
-
-        set_transient($key, $count + 1, self::RATE_WINDOW);
-
         return true;
     }
 
@@ -245,6 +228,10 @@ class AgentController {
         $store = new SessionStore();
         if (! $store->beginWrite($user_id)) {
             return new WP_REST_Response(['success' => false, 'message' => 'Another chat operation is in progress. Try again.'], 409);
+        }
+
+        if ($limit = ChatRateLimit::consume($user_id)) {
+            return new WP_REST_Response(['success' => false, 'message' => $limit], 429);
         }
 
         if (empty($session_id) || $session_id === 'null') {
@@ -339,6 +326,9 @@ class AgentController {
         $kernel->setPendingActions($session['pending_actions'] ?? []);
 
         if ($approved) {
+            if (isset($kernel->getPendingActions()[$action_id]) && ($limit = ChatRateLimit::consume($user_id))) {
+                return new WP_REST_Response(['success' => false, 'message' => $limit], 429);
+            }
             $steps = $kernel->confirmAction($action_id);
         } else {
             $result = $kernel->rejectAction($action_id);

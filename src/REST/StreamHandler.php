@@ -19,8 +19,6 @@ use OpenClaw\Services\SessionStore;
  */
 class StreamHandler {
 
-    private const RATE_LIMIT = 20;
-    private const RATE_WINDOW = 60;
 
     public function init(): void {
         add_action('wp_ajax_komix_stream_chat', [$this, 'handle_stream']);
@@ -40,15 +38,7 @@ class StreamHandler {
             wp_send_json_error('Invalid nonce', 403);
         }
 
-        // Rate limiting.
         $user_id = get_current_user_id();
-        $key     = 'komix_rate_' . $user_id;
-        $count   = (int) get_transient($key);
-        if ($count >= self::RATE_LIMIT) {
-            wp_send_json_error('Rate limit exceeded', 429);
-        }
-        set_transient($key, $count + 1, self::RATE_WINDOW);
-
         $message    = sanitize_text_field(wp_unslash($_POST['message'] ?? ''));
         $session_id = sanitize_text_field(wp_unslash($_POST['session_id'] ?? ''));
         $provider   = sanitize_text_field(wp_unslash($_POST['provider'] ?? ''));
@@ -61,6 +51,9 @@ class StreamHandler {
         $store = new SessionStore();
         if (! $store->beginWrite($user_id)) {
             wp_send_json_error('Another chat operation is in progress. Try again.', 409);
+        }
+        if ($limit = ChatRateLimit::consume($user_id)) {
+            wp_send_json_error($limit, 429);
         }
         if (empty($session_id) || $session_id === 'null') {
             // Create a new chat in the persistent store.
