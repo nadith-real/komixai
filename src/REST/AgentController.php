@@ -57,6 +57,16 @@ class AgentController {
                     'type'              => 'string',
                     'sanitize_callback' => 'sanitize_text_field',
                 ],
+                'provider' => [
+                    'required'          => false,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'model' => [
+                    'required'          => false,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
             ],
         ]);
 
@@ -161,6 +171,18 @@ class AgentController {
             'callback'            => [$this, 'clear_memory'],
             'permission_callback' => [$this, 'check_permissions'],
         ]);
+
+        register_rest_route(self::NAMESPACE, '/memory/(?P<entry_id>[a-f0-9-]+)', [
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'delete_memory'],
+            'permission_callback' => [$this, 'check_permissions'],
+            'args' => [
+                'entry_id' => [
+                    'required'          => true,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
     }
 
     /**
@@ -217,6 +239,8 @@ class AgentController {
     public function handle_chat(WP_REST_Request $request): WP_REST_Response {
         $message    = $request->get_param('message');
         $session_id = $request->get_param('session_id');
+        $provider   = $request->get_param('provider');
+        $model      = $request->get_param('model');
         $user_id    = get_current_user_id();
 
         if (empty($session_id) || $session_id === 'null') {
@@ -235,6 +259,11 @@ class AgentController {
 
         $store  = new SessionStore();
         $kernel = new Kernel();
+
+        // Apply model selector override (provider + model) if provided.
+        if ($model !== '' || $provider !== '') {
+            $kernel->setModelOverride((string) $provider, (string) $model);
+        }
 
         // Restore session from persistent store.
         $session = $store->get($user_id, $session_id);
@@ -486,6 +515,35 @@ class AgentController {
         $user_id = get_current_user_id();
 
         $store->clear($user_id);
+
+        return new WP_REST_Response([
+            'success' => true,
+        ], 200);
+    }
+
+    /**
+     * Delete a single memory entry by id.
+     */
+    public function delete_memory(WP_REST_Request $request): WP_REST_Response {
+        $store    = new MemoryStore();
+        $user_id  = get_current_user_id();
+        $entry_id = $request->get_param('entry_id');
+
+        if (! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $entry_id)) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Invalid memory entry ID.',
+            ], 400);
+        }
+
+        $deleted = $store->remove($user_id, $entry_id);
+
+        if (! $deleted) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Memory entry not found.',
+            ], 404);
+        }
 
         return new WP_REST_Response([
             'success' => true,

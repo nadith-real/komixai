@@ -11,24 +11,121 @@ defined('ABSPATH') || exit;
  */
 class Dashboard {
 
+    /**
+     * Available models per provider, with friendly labels.
+     * Used to build the model selector in the chat composer.
+     */
+    private const MODEL_OPTIONS = [
+        'openai' => [
+            'gpt-4o'         => 'GPT-4o',
+            'gpt-4o-mini'    => 'GPT-4o Mini',
+            'gpt-4-turbo'    => 'GPT-4 Turbo',
+        ],
+        'anthropic' => [
+            'claude-sonnet-4-20250514' => 'Claude Sonnet 4',
+            'claude-3-5-haiku-20241022'  => 'Claude 3.5 Haiku',
+        ],
+        'gemini' => [
+            'gemini-2.5-flash'      => 'Gemini 2.5 Flash',
+            'gemini-2.5-flash-lite' => 'Gemini 2.5 Flash Lite',
+            'gemini-2.5-pro'        => 'Gemini 2.5 Pro',
+            'gemini-3-flash-preview'       => 'Gemini 3 Flash',
+            'gemini-3.1-pro-preview'       => 'Gemini 3.1 Pro',
+        ],
+        'cloudflare' => [
+            '@cf/qwen/qwen2.5-72b-instruct'                  => 'Qwen 2.5 72B',
+            '@cf/google/gemma-3-12b-it'                      => 'Gemma 3 12B',
+            '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b'   => 'DeepSeek R1 32B',
+        ],
+    ];
+
+    /** Provider key → which settings field indicates it is configured. */
+    private const PROVIDER_KEY_FIELD = [
+        'openai'    => 'openai_api_key',
+        'anthropic' => 'anthropic_api_key',
+        'gemini'    => 'gemini_api_key',
+        'cloudflare' => 'cloudflare_api_token',
+        'openrouter' => 'openrouter_api_key',
+        'coarena'   => 'coarena_api_key',
+    ];
+
     public function init(): void {
         add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
         add_action('admin_footer', [$this, 'render_command_palette_container']);
     }
 
     /**
+     * Build the list of selectable models for the chat composer.
+     *
+     * Includes models for every provider that has credentials configured,
+     * plus the currently active provider (so there is always at least one).
+     *
+     * @return array<int, array{provider: string, label: string, model: string}>
+     */
+    private function get_available_models(): array {
+        $settings = Settings::get_decrypted_settings();
+        $current  = $settings['llm_provider'] ?? 'openai';
+        $models   = [];
+
+        foreach (self::PROVIDER_KEY_FIELD as $provider => $key_field) {
+            $configured = ! empty($settings[ $key_field ]);
+            if (! $configured && $provider !== $current) {
+                continue;
+            }
+
+            if ($provider === 'openrouter') {
+                $model = $settings['openrouter_model'] ?? 'openai/gpt-4o';
+                $models[] = [
+                    'provider' => 'openrouter',
+                    'label'    => 'OpenRouter · ' . $model,
+                    'model'    => $model,
+                ];
+                continue;
+            }
+            if ($provider === 'coarena') {
+                $model = $settings['coarena_model'] ?? 'deepseek-v4-1-flash-1017';
+                $models[] = [
+                    'provider' => 'coarena',
+                    'label'    => 'Coarena · ' . $model,
+                    'model'    => $model,
+                ];
+                continue;
+            }
+
+            $options = self::MODEL_OPTIONS[ $provider ] ?? [];
+            foreach ($options as $model_id => $label) {
+                $models[] = [
+                    'provider' => $provider,
+                    'label'    => $label,
+                    'model'    => $model_id,
+                ];
+            }
+        }
+
+        return $models;
+    }
+
+    /**
      * Enqueue CSS & JS only in the admin area.
-     * This ensures ZERO impact on frontend page load (AC3).
+     * This ensures ZERO impact on frontend page load.
      */
     public function enqueue_assets(): void {
         if (! current_user_can('manage_options')) {
             return;
         }
 
+        // Font pair: Fraunces (serif display) + Inter (UI sans).
+        wp_enqueue_style(
+            'komix-fonts',
+            'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap',
+            [],
+            null
+        );
+
         wp_enqueue_style(
             'komix-command-palette',
             KOMIX_URL . 'assets/css/command-palette.css',
-            [],
+            ['komix-fonts'],
             KOMIX_VERSION
         );
 
@@ -40,6 +137,16 @@ class Dashboard {
             true
         );
 
+        $models      = $this->get_available_models();
+        $current     = Settings::get_decrypted_settings();
+        $active      = ['provider' => $current['llm_provider'] ?? 'openai', 'model' => ''];
+        foreach ($models as $m) {
+            if ($m['provider'] === $active['provider']) {
+                $active['model'] = $m['model'];
+                break;
+            }
+        }
+
         wp_localize_script('komix-app', 'komixData', [
             'restUrl'      => esc_url_raw(rest_url('komix-ai/v1/')),
             'nonce'        => wp_create_nonce('wp_rest'),
@@ -47,6 +154,8 @@ class Dashboard {
             'settingsUrl'  => admin_url('admin.php?page=komix-settings'),
             'streamUrl'    => admin_url('admin-ajax.php'),
             'streamNonce'  => wp_create_nonce('komix_stream_nonce'),
+            'models'       => $models,
+            'activeModel'  => $active,
         ]);
     }
 
@@ -58,13 +167,13 @@ class Dashboard {
             return;
         }
         ?>
-        <div id="komix-command-palette" class="komix-overlay" style="display:none;" role="dialog" aria-label="<?php esc_attr_e('KOMIX AI Command Palette', 'komix-ai'); ?>">
+        <div id="komix-command-palette" class="komix-overlay" style="display:none;" role="dialog" aria-label="<?php esc_attr_e('KOMIX AI Chat', 'komix-ai'); ?>">
             <div class="komix-backdrop"></div>
             <div class="komix-palette">
                 <!-- Sidebar -->
                 <aside class="komix-sidebar">
                     <div class="komix-sidebar-header">
-                        <div class="komix-logo">⚡ KOMIX AI</div>
+                        <div class="komix-logo">KOMIX AI</div>
                         <button class="komix-close" aria-label="Close" title="<?php esc_attr_e('Close', 'komix-ai'); ?>">&times;</button>
                     </div>
 
@@ -79,50 +188,31 @@ class Dashboard {
                     <div class="komix-chat-list" id="komix-chat-list">
                         <!-- Chat items injected by JS -->
                     </div>
-
-                    <div class="komix-sidebar-footer">
-                        <button id="komix-memory-btn" class="komix-memory-btn" title="<?php esc_attr_e('Memory', 'komix-ai'); ?>">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4.5 3 5.7V18h8v-3.3c1.8-1.2 3-3.3 3-5.7a7 7 0 0 0-7-7z"/>
-                                <line x1="9" y1="18" x2="15" y2="18"/>
-                            </svg>
-                            <span id="komix-memory-count">0</span>
-                        </button>
-                        <a href="<?php echo esc_url(admin_url('admin.php?page=komix-settings')); ?>" class="komix-settings-link" title="<?php esc_attr_e('Settings', 'komix-ai'); ?>">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="3"/>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                            </svg>
-                        </a>
-                    </div>
                 </aside>
 
                 <!-- Main panel -->
                 <div class="komix-main">
-                    <div class="komix-main-header">
-                        <div class="komix-chat-title" id="komix-chat-title"><?php esc_html_e('New Chat', 'komix-ai'); ?></div>
-                        <div class="komix-status" id="komix-status"><?php esc_html_e('Ready', 'komix-ai'); ?></div>
-                    </div>
-
-                    <div id="komix-log" class="komix-log-container">
-                        <!-- Welcome / empty state shown when no messages -->
+                    <div class="komix-messages" id="komix-log">
+                        <!-- Welcome / empty state -->
                         <div class="komix-welcome" id="komix-welcome" style="display:none;">
-                            <div class="komix-welcome-logo">
-                                <span class="komix-welcome-bolt">⚡</span> KOMIX AI
-                            </div>
-                            <p class="komix-welcome-tagline">Your AI agent that runs real WordPress operations — create posts, manage content, and research the web.</p>
-                            <div class="komix-welcome-prompts">
-                                <button type="button" class="komix-prompt-chip" data-prompt="Create a new blog post about Da Nang, Vietnam.">
-                                    <span class="komix-prompt-chip-icon">✍️</span>
-                                    <span>Create a new blog post about Da Nang, Vietnam.</span>
+                            <div class="komix-welcome-logo">KOMIX AI</div>
+                            <p class="komix-welcome-tagline"><?php esc_html_e('Your writing partner for blogs. Ask me to draft, expand, refine, or publish articles on your WordPress site.', 'komix-ai'); ?></p>
+                            <div class="komix-prompts">
+                                <button type="button" class="komix-prompt-chip" data-prompt="<?php esc_attr_e('Write a blog post about the benefits of slow mornings.', 'komix-ai'); ?>">
+                                    <span class="komix-prompt-chip-ico">✍️</span>
+                                    <span><?php esc_html_e('Write a blog post about the benefits of slow mornings.', 'komix-ai'); ?></span>
                                 </button>
-                                <button type="button" class="komix-prompt-chip" data-prompt="List my recent posts and summarize what I've been writing about.">
-                                    <span class="komix-prompt-chip-icon">📋</span>
-                                    <span>List my recent posts and summarize what I've been writing about.</span>
+                                <button type="button" class="komix-prompt-chip" data-prompt="<?php esc_attr_e('Turn this outline into a full 1,000-word article.', 'komix-ai'); ?>">
+                                    <span class="komix-prompt-chip-ico">📋</span>
+                                    <span><?php esc_html_e('Turn this outline into a full 1,000-word article.', 'komix-ai'); ?></span>
                                 </button>
-                                <button type="button" class="komix-prompt-chip" data-prompt="Create a category called Travel and tag a post under it.">
-                                    <span class="komix-prompt-chip-icon">🏷️</span>
-                                    <span>Create a category called Travel and tag a post under it.</span>
+                                <button type="button" class="komix-prompt-chip" data-prompt="<?php esc_attr_e('Rewrite this intro to be more engaging for readers.', 'komix-ai'); ?>">
+                                    <span class="komix-prompt-chip-ico">🎯</span>
+                                    <span><?php esc_html_e('Rewrite this intro to be more engaging for readers.', 'komix-ai'); ?></span>
+                                </button>
+                                <button type="button" class="komix-prompt-chip" data-prompt="<?php esc_attr_e('Draft a product review for a new coffee maker.', 'komix-ai'); ?>">
+                                    <span class="komix-prompt-chip-ico">🚀</span>
+                                    <span><?php esc_html_e('Draft a product review for a new coffee maker.', 'komix-ai'); ?></span>
                                 </button>
                             </div>
                         </div>
@@ -137,13 +227,25 @@ class Dashboard {
 
                     <div id="komix-actions" class="komix-actions-container"></div>
 
-                    <!-- Input pinned to bottom -->
-                    <div class="komix-input-area">
-                        <textarea id="komix-input"
-                                  class="komix-search-input"
-                                  rows="1"
-                                  placeholder="<?php esc_attr_e('Ask me to do something... (e.g. \"Create a post about Da Nang\")', 'komix-ai'); ?>"
-                                  autocomplete="off"></textarea>
+                    <!-- Composer pinned to bottom with model selector -->
+                    <div class="komix-composer">
+                        <div class="komix-composer-box">
+                            <textarea id="komix-input"
+                                      class="komix-composer-input"
+                                      rows="1"
+                                      placeholder="<?php esc_attr_e('Write a blog post about…', 'komix-ai'); ?>"
+                                      autocomplete="off"></textarea>
+                            <div class="komix-composer-bar">
+                                <span class="komix-composer-hint"><?php esc_html_e('Enter to send · Shift+Enter for new line', 'komix-ai'); ?></span>
+                                <div class="komix-model-selector" id="komix-model-selector">
+                                    <button type="button" class="komix-model-btn" id="komix-model-btn">
+                                        <span id="komix-model-name">—</span>
+                                        <span class="komix-caret">▼</span>
+                                    </button>
+                                    <div class="komix-model-menu" id="komix-model-menu"></div>
+                                </div>
+                            </div>
+                        </div>
                         <button id="komix-send" class="komix-send-btn" aria-label="Send">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
@@ -151,19 +253,6 @@ class Dashboard {
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Memory panel (hidden by default) -->
-        <div id="komix-memory-panel" class="komix-memory-panel" style="display:none;">
-            <div class="komix-memory-panel-header">
-                <span><?php esc_html_e('Memory', 'komix-ai'); ?></span>
-                <button class="komix-memory-close" id="komix-memory-close">&times;</button>
-            </div>
-            <div class="komix-memory-list" id="komix-memory-list"></div>
-            <div class="komix-memory-input-area">
-                <input type="text" id="komix-memory-input" class="komix-memory-input" placeholder="<?php esc_attr_e('Add a fact to remember...', 'komix-ai'); ?>" />
-                <button id="komix-memory-add" class="komix-memory-add-btn" aria-label="Add"><?php esc_html_e('Add', 'komix-ai'); ?></button>
             </div>
         </div>
         <?php

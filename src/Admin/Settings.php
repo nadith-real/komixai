@@ -208,6 +208,16 @@ class Settings {
             self::PAGE_SLUG . '_discord'
         );
 
+        // Memory Section.
+        add_settings_section(
+            'komix_memory',
+            __('Memory', 'komix-ai'),
+            function () {
+                echo '<p>' . esc_html__('Long-term memory that KOMIX AI recalls across all your chats. Add facts, preferences, or notes the agent should always remember.', 'komix-ai') . '</p>';
+            },
+            self::PAGE_SLUG . '_memory'
+        );
+
         $this->add_fields();
     }
 
@@ -494,6 +504,11 @@ class Settings {
             'label_for'   => 'unsplash_api_key',
             'description' => __('Free Access Key from unsplash.com/developers — secondary stock photo fallback.', 'komix-ai'),
         ]);
+
+        // Memory management field.
+        add_settings_field('komix_memory_manager', __('Memory', 'komix-ai'), [$this, 'render_memory_manager_field'], self::PAGE_SLUG . '_memory', 'komix_memory', [
+            'label_for' => 'komix_memory_manager',
+        ]);
     }
 
     private function get_defaults(): array {
@@ -611,6 +626,7 @@ class Settings {
             'image'    => __('Image', 'komix-ai'),
             'telegram' => __('Telegram', 'komix-ai'),
             'discord'  => __('Discord', 'komix-ai'),
+            'memory'   => __('Memory', 'komix-ai'),
         ];
 
         // Build a status overview of configured providers.
@@ -822,6 +838,34 @@ class Settings {
         <span id="komix-discord-status" style="margin-left: 10px;"></span>
         <p class="description"><?php esc_html_e('Set the Interaction Endpoint URL in Discord Developer Portal, then save settings and register the slash command. Add a Guild ID for faster command updates during setup.', 'komix-ai'); ?></p>
 
+        <?php
+    }
+
+    /**
+     * Render the memory management UI (list, add, delete, clear).
+     * Backed by the /komix-ai/v1/memory REST endpoints.
+     */
+    public function render_memory_manager_field(): void {
+        ?>
+        <div class="komix-memory-manager">
+            <div class="komix-memory-list" id="komix-memory-list">
+                <div class="komix-memory-loading">Loading…</div>
+            </div>
+            <div class="komix-memory-add">
+                <input type="text"
+                       id="komix-memory-input"
+                       class="komix-memory-input"
+                       placeholder="<?php esc_attr_e('Add a fact to remember… e.g. \"I run a coffee shop in Negombo\"', 'komix-ai'); ?>" />
+                <button type="button" id="komix-memory-add-btn" class="button button-primary komix-memory-add-btn">
+                    <?php esc_html_e('Add', 'komix-ai'); ?>
+                </button>
+            </div>
+            <div class="komix-memory-foot">
+                <button type="button" id="komix-memory-clear" class="button komix-memory-clear-btn">
+                    <?php esc_html_e('Clear All', 'komix-ai'); ?>
+                </button>
+            </div>
+        </div>
         <?php
     }
 }

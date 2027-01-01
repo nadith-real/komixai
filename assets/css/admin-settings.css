@@ -282,6 +282,109 @@
     line-height: 1.4;
 }
 
+/* --- Memory manager --- */
+.komix-memory-manager {
+    border: 1px solid var(--kmx-border, #e0e0e0);
+    background: #ffffff;
+    padding: 12px;
+    max-width: 560px;
+}
+
+.komix-memory-list {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+.komix-memory-loading,
+.komix-memory-empty {
+    padding: 18px 8px;
+    text-align: center;
+    color: #9a9a9a;
+    font-size: 12px;
+}
+
+.komix-memory-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--kmx-border-soft, #ececec);
+    animation: komix-fade-in 0.2s ease-out;
+}
+
+.komix-memory-item:last-child { border-bottom: none; }
+
+.komix-memory-item-text {
+    flex: 1;
+    font-size: 13px;
+    color: #3d3d3d;
+    line-height: 1.5;
+}
+
+.komix-memory-item-delete {
+    background: none;
+    border: none;
+    color: #9a9a9a;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.12s;
+}
+
+.komix-memory-item-delete:hover { color: #b42318; }
+
+.komix-memory-add {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.komix-memory-input {
+    flex: 1;
+    background: #fafafa;
+    border: 1px solid var(--kmx-border, #e0e0e0);
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #1a1a1a;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+    font-family: inherit;
+}
+
+.komix-memory-input:focus {
+    border-color: #1a1a1a;
+    background: #ffffff;
+}
+
+.komix-memory-add-btn {
+    border-radius: 0;
+    text-shadow: none;
+    padding: 8px 18px;
+}
+
+.komix-memory-foot {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.komix-memory-clear-btn {
+    border-radius: 0;
+    color: #b42318;
+    border-color: #e0c4c0;
+    text-shadow: none;
+    transition: background 0.15s;
+}
+
+.komix-memory-clear-btn:hover { background: #fef3f2; }
+
+@keyframes komix-fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 /* --- Status badges (Telegram / Discord) --- */
 .komix-tg-badge,
 .komix-dc-badge {

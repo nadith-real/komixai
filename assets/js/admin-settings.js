@@ -160,6 +160,103 @@
     }
 })();
 
+// Memory manager (settings > Memory tab)
+(function () {
+    function memoryRoot() {
+        return (typeof wpApiSettings !== 'undefined') ? wpApiSettings.root + 'komix-ai/v1/' : '';
+    }
+    function memoryNonce() {
+        return (typeof wpApiSettings !== 'undefined') ? wpApiSettings.nonce : '';
+    }
+    function escapeHtml(s) {
+        var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML;
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    function listMemory() {
+        var list = document.getElementById('komix-memory-list');
+        if (!list) return;
+        fetch(memoryRoot() + 'memory', { headers: { 'X-WP-Nonce': memoryNonce() } })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) {
+                    list.innerHTML = '<div class="komix-memory-empty">' + (data.message || 'Could not load memory.') + '</div>';
+                    return;
+                }
+                var entries = data.memory || [];
+                if (entries.length === 0) {
+                    list.innerHTML = '<div class="komix-memory-empty">No memories yet. Add a fact above.</div>';
+                    return;
+                }
+                list.innerHTML = entries.map(function (e) {
+                    return '<div class="komix-memory-item">' +
+                        '<div class="komix-memory-item-text">' + escapeHtml(e.text || '') + '</div>' +
+                        '<button type="button" class="komix-memory-item-delete" data-id="' + escapeAttr(e.id || '') + '" title="Remove">&times;</button>' +
+                    '</div>';
+                }).join('');
+                list.querySelectorAll('.komix-memory-item-delete').forEach(function (btn) {
+                    btn.addEventListener('click', function () { deleteMemory(this.getAttribute('data-id')); });
+                });
+            }).catch(function () {
+                list.innerHTML = '<div class="komix-memory-empty">Could not load memory.</div>';
+            });
+    }
+
+    function addMemory() {
+        var input = document.getElementById('komix-memory-input');
+        if (!input) return;
+        var text = input.value.trim();
+        if (!text) return;
+        fetch(memoryRoot() + 'memory', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': memoryNonce() },
+            body: JSON.stringify({ text: text })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data.success) { input.value = ''; listMemory(); }
+        }).catch(function () {});
+    }
+
+    function deleteMemory(id) {
+        fetch(memoryRoot() + 'memory/' + encodeURIComponent(id), {
+            method: 'DELETE',
+            headers: { 'X-WP-Nonce': memoryNonce() }
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data.success) listMemory();
+        }).catch(function () {});
+    }
+
+    function clearMemory() {
+        if (!confirm('Clear all memory entries? This cannot be undone.')) return;
+        fetch(memoryRoot() + 'memory', {
+            method: 'DELETE',
+            headers: { 'X-WP-Nonce': memoryNonce() }
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data.success) listMemory();
+        }).catch(function () {});
+    }
+
+    function initMemory() {
+        if (!document.getElementById('komix-memory-list')) return;
+        var addBtn = document.getElementById('komix-memory-add-btn');
+        var clearBtn = document.getElementById('komix-memory-clear');
+        var input = document.getElementById('komix-memory-input');
+        if (addBtn) addBtn.addEventListener('click', addMemory);
+        if (clearBtn) clearBtn.addEventListener('click', clearMemory);
+        if (input) input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); addMemory(); }
+        });
+        listMemory();
+    }
+
+    if (typeof wpApiSettings !== 'undefined') {
+        initMemory();
+    } else {
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof wpApiSettings !== 'undefined') initMemory();
+        });
+    }
+})();
+
 // Discord logic
 (function() {
     function discordApi(action) {
