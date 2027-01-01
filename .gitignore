@@ -1,0 +1,4 @@
+# Local copies of release archives fetched from cloud storage
+/dropbox/
+# Local WordPress Playground dev environment (Node deps + WP core)
+/.dev/
