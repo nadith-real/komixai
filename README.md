@@ -21,7 +21,7 @@
 | 🔌 **Đa LLM Provider** | OpenAI (GPT-4o) · Google Gemini (2.5 Flash/Pro) · Anthropic Claude (Sonnet 4) · Cloudflare Workers AI (Free) |
 | 🔄 **Multi-Key & Failover** | Gemini hỗ trợ tối đa 5 API keys xoay vòng + tự động failover sang Cloudflare khi hết quota |
 | 🛒 **WooCommerce Ready** | Tự động kích hoạt tool quản lý sản phẩm, đơn hàng, khách hàng |
-| 💾 **Session Persistence** | Lưu trạng thái phiên làm việc qua WordPress transients |
+| 💾 **Session Persistence** | Lưu hội thoại quản trị và bộ nhớ theo người dùng trong WordPress options cho đến khi xóa hoặc gỡ plugin |
 | 🔍 **Web Research** | Tìm kiếm web trực tiếp (DuckDuckGo miễn phí hoặc Google CSE) |
 | 📱 **Telegram Bot** | Điều khiển WordPress qua Telegram với xác nhận bằng inline keyboard |
 | 💬 **Discord Bot** | Điều khiển WordPress qua Discord slash command với nút Approve/Reject |

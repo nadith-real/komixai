@@ -31,11 +31,7 @@ jobs:
       - name: Install dependencies (production only)
         run: |
           composer install --no-dev --optimize-autoloader --no-interaction
-          # Fix platform_check.php to not enforce build machine's PHP version
-          if [ -f vendor/composer/platform_check.php ]; then
-            sed -i 's/PHP_VERSION_ID >= 80100/PHP_VERSION_ID >= 70400/g' vendor/composer/platform_check.php
-            sed -i 's/">= 8.1.0"/">= 7.4.0"/g' vendor/composer/platform_check.php
-          fi
+          composer check-platform-reqs --no-dev
 
       - name: Build plugin ZIP
         run: |
@@ -51,6 +47,7 @@ jobs:
             --exclude='.github' \
             --exclude='.gitignore' \
             --exclude='docs' \
+            --exclude='/build/' \
             --exclude='node_modules' \
             --exclude='tests' \
             --exclude='*.zip' \

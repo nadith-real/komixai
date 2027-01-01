@@ -230,14 +230,20 @@
 
     async function selectChat(chatId) {
         if (isProcessing) return;
+        if (actionsEl()) actionsEl().replaceChildren();
         activeChatId = chatId;
         sessionId = chatId;
         saveActiveChat();
         renderChatList();
 
         const data = await apiGet('chats/' + encodeURIComponent(chatId));
+        if (chatId !== activeChatId || isProcessing) return;
         if (data.success && data.chat) {
             renderHistory(data.chat.messages || []);
+            for (const [id, action] of Object.entries(data.chat.pending_actions || {})) {
+                if (action.expires_at && action.expires_at * 1000 <= Date.now()) continue;
+                renderActionCard({ ...action, action_id: id, message: action.message || action.tool_name });
+            }
             scrollToBottom();
         } else {
             clearLog();
@@ -248,6 +254,7 @@
     async function createChat() {
         if (isProcessing) return;
         const data = await apiPost('chats');
+        if (!data.success) return addError(data.message || 'Could not create chat.');
         if (data.success && data.chat) {
             chats.unshift({
                 id: data.chat.id, title: data.chat.title, preview: '',
@@ -263,7 +270,9 @@
     }
 
     async function deleteChat(chatId) {
+        if (isProcessing) return;
         const data = await apiDelete('chats/' + encodeURIComponent(chatId));
+        if (!data.success) return addError(data.message || 'Could not delete chat.');
         if (data.success) {
             chats = chats.filter(c => c.id !== chatId);
             if (activeChatId === chatId) {
@@ -280,6 +289,7 @@
     /* History rendering                                                   */
     /* ------------------------------------------------------------------ */
     function renderHistory(messages) {
+        if (actionsEl()) actionsEl().replaceChildren();
         const inner = logInner();
         if (!inner) return;
         inner.innerHTML = '';
@@ -294,8 +304,9 @@
             } else if (role === 'assistant') {
                 if (msg.tool_calls && msg.tool_calls.length > 0) {
                     msg.tool_calls.forEach(tc => {
-                        addStep('🔧', tc.name || 'tool_call',
-                            typeof tc.arguments === 'string' ? tc.arguments : JSON.stringify(tc.arguments, null, 2));
+                        const call = tc.function || tc;
+                        addStep('🔧', call.name || 'tool_call',
+                            typeof call.arguments === 'string' ? call.arguments : JSON.stringify(call.arguments, null, 2));
                     });
                 }
                 const content = isString(msg.content) ? msg.content : '';
@@ -326,7 +337,7 @@
         const log = logEl();
         if (log) {
             const welcome = welcomeEl();
-            if (welcome) log.removeChild(welcome);
+            if (welcome) log.prepend(welcome);
             log.querySelectorAll('.komix-messages-inner').forEach(n => n.remove());
         }
         const actions = actionsEl();
@@ -712,6 +723,32 @@
     /* ------------------------------------------------------------------ */
     let lastUserMessage = null;
 
+    async function readChatStream(formData) {
+        const res = await fetch(komixData.streamUrl, { method: 'POST', body: formData });
+        if (!res.ok || !(res.headers.get('content-type') || '').includes('text/event-stream')) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.data || data.message || 'Request failed.');
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let complete = false;
+        while (true) {
+            const { done, value } = await reader.read();
+            buffer += decoder.decode(value, { stream: !done });
+            const lines = buffer.split('\n');
+            buffer = done ? '' : lines.pop();
+            for (const line of lines) {
+                if (!line.startsWith('data: ')) continue;
+                const step = JSON.parse(line.slice(6));
+                processStreamStep(step);
+                if (step.type === 'done') complete = true;
+            }
+            if (done) break;
+        }
+        if (!complete) throw new Error('Stream interrupted. Reload the chat before retrying.');
+    }
+
     async function sendMessage(message) {
         if (isProcessing || !message.trim()) return;
         isProcessing = true;
@@ -721,22 +758,9 @@
         lastUserMessage = message;
         addMessage('user', message);
 
-        let sid = sessionId;
-        if (!sid) {
-            const data = await apiPost('chats');
-            if (data.success && data.chat) {
-                sid = data.chat.id;
-                sessionId = sid;
-                activeChatId = sid;
-                chats.unshift({ id: sid, title: data.chat.title, preview: message, message_count: 1, updated_at: Date.now() / 1000 });
-                renderChatList();
-                saveActiveChat();
-            }
-        }
-
         showTyping();
-
         try {
+            const sid = sessionId;
             const formData = new FormData();
             formData.append('action', 'komix_stream_chat');
             formData.append('_nonce', komixData.streamNonce);
@@ -747,32 +771,7 @@
                 formData.append('model', currentModel.model);
             }
 
-            const res = await fetch(komixData.streamUrl, { method: 'POST', body: formData });
-            const contentType = res.headers.get('content-type') || '';
-
-            if (contentType.includes('text/event-stream')) {
-                const reader = res.body.getReader();
-                const decoder = new TextDecoder();
-                let buffer = '';
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    buffer += decoder.decode(value, { stream: true });
-                    const lines = buffer.split('\n');
-                    buffer = lines.pop() || '';
-                    for (const line of lines) {
-                        const t = line.trim();
-                        if (!t || !t.startsWith('data: ')) continue;
-                        try { processStreamStep(JSON.parse(t.substring(6))); } catch (e) {}
-                    }
-                }
-                if (buffer.trim().startsWith('data: ')) {
-                    try { processStreamStep(JSON.parse(buffer.trim().substring(6))); } catch (e) {}
-                }
-            } else {
-                const data = await res.json();
-                if (data.success === false) addError(data.data || 'Request failed.');
-            }
+            await readChatStream(formData);
         } catch (err) {
             addError('Network error: ' + err.message);
         } finally {
@@ -800,25 +799,7 @@
                 formData.append('provider', currentModel.provider);
                 formData.append('model', currentModel.model);
             }
-            const res = await fetch(komixData.streamUrl, { method: 'POST', body: formData });
-            const ct = res.headers.get('content-type') || '';
-            if (ct.includes('text/event-stream')) {
-                const reader = res.body.getReader();
-                const decoder = new TextDecoder();
-                let buffer = '';
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    buffer += decoder.decode(value, { stream: true });
-                    const lines = buffer.split('\n');
-                    buffer = lines.pop() || '';
-                    for (const line of lines) {
-                        const t = line.trim();
-                        if (!t || !t.startsWith('data: ')) continue;
-                        try { processStreamStep(JSON.parse(t.substring(6))); } catch (e) {}
-                    }
-                }
-            }
+            await readChatStream(formData);
         } catch (err) {
             addError('Network error: ' + err.message);
         } finally {
@@ -832,6 +813,7 @@
         if (step.type === 'session') {
             sessionId = step.session_id;
             activeChatId = step.session_id;
+            saveActiveChat();
             return;
         }
         if (step.type === 'done') {
@@ -880,7 +862,9 @@
 
     async function handleConfirmation(actionId, approved) {
         const card = document.getElementById('komix-action-' + actionId);
-        if (card) card.remove();
+        if (isProcessing || !card) return;
+        isProcessing = true;
+        card.querySelectorAll('button').forEach(button => button.disabled = true);
         try {
             const res = await fetch(komixData.restUrl + 'agent/confirm', {
                 method: 'POST',
@@ -890,6 +874,8 @@
                 }),
             });
             const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Request failed.');
+            card.remove();
             if (data.steps) {
                 for (const step of data.steps) {
                     if (step.type === 'confirmation') renderActionCard(step.content);
@@ -904,6 +890,8 @@
         } catch (err) {
             addError('Confirmation error: ' + err.message);
         } finally {
+            isProcessing = false;
+            card.querySelectorAll('button').forEach(button => button.disabled = false);
             loadChats();
         }
     }

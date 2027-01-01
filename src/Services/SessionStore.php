@@ -14,7 +14,7 @@ defined('ABSPATH') || exit;
  * ReAct message history plus pending actions and metadata (title,
  * timestamps).
  *
- * Storage: one option per user (komix_chats_{user_id}), capped at
+ * Storage: per-user index and non-autoloaded chat bodies, capped at
  * MAX_CHATS to prevent unbounded growth.
  */
 class SessionStore {
@@ -36,12 +36,39 @@ class SessionStore {
         return 'komix_active_chat_' . $user_id;
     }
 
-    /**
-     * Load all chats for a user (full data, including messages).
-     *
-     * @return array<string, array> Chats keyed by chat id.
-     */
+    private string $lock = '';
+
+    // Hold through read, model execution and save. A competing request must reload.
+    public function beginWrite(int $user_id): bool {
+        global $wpdb;
+        $name = 'komix:' . md5(DB_NAME . ':' . $wpdb->options . ':' . $user_id);
+        if ('1' !== (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $name))) {
+            return false;
+        }
+        $this->lock = $name;
+        return true;
+    }
+
+    public function __destruct() {
+        global $wpdb;
+        if ($this->lock !== '' && isset($wpdb)) {
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $this->lock));
+        }
+    }
+
+    private function bodyKey(int $user_id, string $id): string {
+        return 'komix_body_' . $user_id . '_' . $id;
+    }
+
     public function get_all(int $user_id): array {
+        $result = [];
+        foreach ($this->index($user_id) as $id => $row) {
+            $result[$id] = $this->get($user_id, $id);
+        }
+        return $result;
+    }
+
+    private function index(int $user_id): array {
         $chats = get_option($this->option_key($user_id), []);
 
         if (! is_array($chats)) {
@@ -57,9 +84,14 @@ class SessionStore {
      * @return array|false The chat data, or false if not found.
      */
     public function get(int $user_id, string $chat_id) {
-        $chats = $this->get_all($user_id);
+        $chats = $this->index($user_id);
 
-        return $chats[$chat_id] ?? false;
+        $row = $chats[$chat_id] ?? false;
+        if (! $row || isset($row['messages'])) {
+            return $row; // Legacy inline chat: split on its next save.
+        }
+        $body = get_option($this->bodyKey($user_id, $chat_id));
+        return is_array($body) ? $row + $body : false;
     }
 
     /**
@@ -68,35 +100,15 @@ class SessionStore {
      * @return array<int, array> Sorted by updated_at descending.
      */
     public function list(int $user_id): array {
-        $chats = $this->get_all($user_id);
+        $chats = $this->index($user_id);
         $list  = [];
 
         foreach ($chats as $id => $chat) {
-            $messages = $chat['messages'] ?? [];
-            $preview  = '';
-            $count    = 0;
-
-            // Build a preview from the last user/assistant message.
-            foreach (array_reverse($messages) as $msg) {
-                $role = $msg['role'] ?? '';
-                if ($role === 'user' || $role === 'assistant') {
-                    $text = is_string($msg['content']) ? $msg['content'] : '';
-                    if ($text !== '') {
-                        $preview = $text;
-                        break;
-                    }
-                }
+            if (isset($chat['messages'])) {
+                $chat += $this->summary($chat['messages']);
             }
-            $count = count($messages);
-
-            $list[] = [
-                'id'            => $id,
-                'title'         => $chat['title'] ?? 'New Chat',
-                'preview'       => mb_substr(strip_tags($preview), 0, 80),
-                'message_count' => $count,
-                'created_at'    => $chat['created_at'] ?? 0,
-                'updated_at'    => $chat['updated_at'] ?? 0,
-            ];
+            unset($chat['messages'], $chat['pending_actions']);
+            $list[] = ['id' => $id] + $chat;
         }
 
         usort($list, function ($a, $b) {
@@ -104,6 +116,19 @@ class SessionStore {
         });
 
         return $list;
+    }
+
+    private function summary(array $messages): array {
+        $preview = '';
+        for ($i = count($messages) - 1; $i >= 0; --$i) {
+            $msg = $messages[$i];
+            if (in_array($msg['role'] ?? '', ['user', 'assistant'], true)
+                && is_string($msg['content'] ?? null) && $msg['content'] !== '') {
+                $preview = mb_substr(strip_tags($msg['content']), 0, 80);
+                break;
+            }
+        }
+        return ['preview' => $preview, 'message_count' => count($messages)];
     }
 
     /**
@@ -114,22 +139,28 @@ class SessionStore {
      * @param array  $data         Chat data: title, messages, pending_actions.
      */
     public function save(int $user_id, string $chat_id, array $data): void {
-        $chats = $this->get_all($user_id);
+        $chats = $this->index($user_id);
 
         $now = time();
         $existing = $chats[$chat_id] ?? [];
 
-        $chats[$chat_id] = [
+        $body = [
+            'messages' => $data['messages'] ?? [],
+            'pending_actions' => $data['pending_actions'] ?? [],
+        ];
+        $key = $this->bodyKey($user_id, $chat_id);
+        if (! update_option($key, $body, false) && get_option($key) !== $body) {
+            throw new \RuntimeException('Could not persist conversation.');
+        }
+        $chats[$chat_id] = $this->summary($body['messages']) + [
             'title'            => $data['title'] ?? ($existing['title'] ?? 'New Chat'),
-            'messages'         => $data['messages'] ?? [],
-            'pending_actions'  => $data['pending_actions'] ?? [],
             'created_at'       => $existing['created_at'] ?? $now,
             'updated_at'       => $now,
         ];
 
         // Prune oldest chats beyond the cap (keep most-recently updated).
         if (count($chats) > self::MAX_CHATS) {
-            $sorted = array_keys($chats);
+            $sorted = array_keys(array_diff_key($chats, [$chat_id => true]));
             usort($sorted, function ($a, $b) use ($chats) {
                 return ($chats[$a]['updated_at'] ?? 0) <=> ($chats[$b]['updated_at'] ?? 0);
             });
@@ -139,21 +170,30 @@ class SessionStore {
             }
         }
 
-        update_option($this->option_key($user_id), $chats);
+        $key = $this->option_key($user_id);
+        if (! update_option($key, $chats, false) && get_option($key) !== $chats) {
+            throw new \RuntimeException('Could not persist chat index.');
+        }
+        foreach ($remove ?? [] as $id) {
+            delete_option($this->bodyKey($user_id, $id));
+        }
     }
 
     /**
      * Delete a chat by id.
      */
     public function delete(int $user_id, string $chat_id): bool {
-        $chats = $this->get_all($user_id);
+        $chats = $this->index($user_id);
 
         if (! isset($chats[$chat_id])) {
             return false;
         }
 
         unset($chats[$chat_id]);
-        update_option($this->option_key($user_id), $chats);
+        if (! update_option($this->option_key($user_id), $chats, false)) {
+            return false;
+        }
+        delete_option($this->bodyKey($user_id, $chat_id));
 
         // If the deleted chat was the active one, clear the pointer.
         if (get_option($this->active_key($user_id)) === $chat_id) {
@@ -170,7 +210,6 @@ class SessionStore {
      */
     public function create(int $user_id, string $title = 'New Chat'): array {
         $chat_id = wp_generate_uuid4();
-        $now     = time();
 
         $this->save($user_id, $chat_id, [
             'title'    => $title,
@@ -189,7 +228,8 @@ class SessionStore {
      * Get the last-active chat id for a user.
      */
     public function get_active(int $user_id): string {
-        return (string) get_option($this->active_key($user_id), '');
+        $id = (string) get_option($this->active_key($user_id), '');
+        return isset($this->index($user_id)[$id]) ? $id : '';
     }
 
     /**
@@ -203,7 +243,7 @@ class SessionStore {
      * Rename a chat.
      */
     public function rename(int $user_id, string $chat_id, string $title): bool {
-        $chats = $this->get_all($user_id);
+        $chats = $this->index($user_id);
 
         if (! isset($chats[$chat_id])) {
             return false;
@@ -211,8 +251,7 @@ class SessionStore {
 
         $chats[$chat_id]['title']      = $title;
         $chats[$chat_id]['updated_at'] = time();
-        update_option($this->option_key($user_id), $chats);
-
-        return true;
+        $key = $this->option_key($user_id);
+        return update_option($key, $chats, false) || get_option($key) === $chats;
     }
 }
