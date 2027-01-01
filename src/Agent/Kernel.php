@@ -668,6 +668,13 @@ class Kernel {
         $prompt .= "- When acting, call the appropriate tool with correct parameters.\n";
         $prompt .= "- When done, summarize what you accomplished with key details (post ID, URL, status).\n";
         $prompt .= "- **IMPORTANT: Your final response should be a summary of ACTIONS TAKEN, not the content itself.**\n\n";
+
+        // Inject long-term memory so the Agent remembers facts across chats.
+        $memorySection = (new \OpenClaw\Services\MemoryStore())->get_for_prompt(get_current_user_id());
+        if ($memorySection !== '') {
+            $prompt .= $memorySection;
+        }
+
         $prompt .= $siteContext;
 
         return $prompt;

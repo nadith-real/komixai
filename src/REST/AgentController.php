@@ -7,6 +7,8 @@ namespace OpenClaw\REST;
 defined('ABSPATH') || exit;
 
 use OpenClaw\Agent\Kernel;
+use OpenClaw\Services\SessionStore;
+use OpenClaw\Services\MemoryStore;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
@@ -15,8 +17,16 @@ use WP_Error;
  * REST API controller for the KOMIX AI Agent.
  *
  * Endpoints:
- *   POST /komix-ai/v1/agent/chat     — Send a message to the Agent
- *   POST /komix-ai/v1/agent/confirm  — Approve/reject a pending action
+ *   POST   /komix-ai/v1/agent/chat     — Send a message to the Agent
+ *   POST   /komix-ai/v1/agent/confirm  — Approve/reject a pending action
+ *   GET    /komix-ai/v1/chats          — List all chats (sidebar)
+ *   POST   /komix-ai/v1/chats          — Create a new chat
+ *   GET    /komix-ai/v1/chats/{id}     — Get a specific chat (full messages)
+ *   DELETE /komix-ai/v1/chats/{id}     — Delete a chat
+ *   PATCH  /komix-ai/v1/chats/{id}     — Rename a chat
+ *   GET    /komix-ai/v1/memory         — List memory entries
+ *   POST   /komix-ai/v1/memory         — Add a memory entry
+ *   DELETE /komix-ai/v1/memory         — Clear all memory
  */
 class AgentController {
 
@@ -28,6 +38,7 @@ class AgentController {
      * Register REST API routes.
      */
     public function register_routes(): void {
+        // --- Agent endpoints (existing) ---
         register_rest_route(self::NAMESPACE, '/agent/chat', [
             'methods'             => 'POST',
             'callback'            => [$this, 'handle_chat'],
@@ -70,6 +81,86 @@ class AgentController {
                 ],
             ],
         ]);
+
+        // --- Chat management ---
+        register_rest_route(self::NAMESPACE, '/chats', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'list_chats'],
+            'permission_callback' => [$this, 'check_permissions'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/chats', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'create_chat'],
+            'permission_callback' => [$this, 'check_permissions'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/chats/(?P<chat_id>[a-f0-9-]+)', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'get_chat'],
+            'permission_callback' => [$this, 'check_permissions'],
+            'args' => [
+                'chat_id' => [
+                    'required'          => true,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/chats/(?P<chat_id>[a-f0-9-]+)', [
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'delete_chat'],
+            'permission_callback' => [$this, 'check_permissions'],
+            'args' => [
+                'chat_id' => [
+                    'required'          => true,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/chats/(?P<chat_id>[a-f0-9-]+)', [
+            'methods'             => 'PATCH',
+            'callback'            => [$this, 'rename_chat'],
+            'permission_callback' => [$this, 'check_permissions'],
+            'args' => [
+                'chat_id' => [
+                    'required'          => true,
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+                'title' => [
+                    'required'          => true,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        // --- Memory management ---
+        register_rest_route(self::NAMESPACE, '/memory', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'list_memory'],
+            'permission_callback' => [$this, 'check_permissions'],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/memory', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'add_memory'],
+            'permission_callback' => [$this, 'check_permissions'],
+            'args' => [
+                'text' => [
+                    'required'          => true,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_text_field',
+                ],
+            ],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/memory', [
+            'methods'             => 'DELETE',
+            'callback'            => [$this, 'clear_memory'],
+            'permission_callback' => [$this, 'check_permissions'],
+        ]);
     }
 
     /**
@@ -105,28 +196,34 @@ class AgentController {
     }
 
     /**
-     * Validate session_id format (UUID v4 only) and ownership.
+     * Validate session/chat ID format (UUID v4 only).
      */
     private function validate_session_id(string $session_id): bool {
         return (bool) preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $session_id);
     }
 
     /**
-     * Get session transient key bound to current user.
+     * Auto-generate a chat title from a message.
      */
-    private function session_key(string $session_id): string {
-        return 'komix_session_' . get_current_user_id() . '_' . $session_id;
+    private function generate_title(string $message): string {
+        $title = trim(wp_strip_all_tags($message));
+        $title = mb_substr($title, 0, 40);
+        return $title !== '' ? $title : 'New Chat';
     }
 
     /**
      * Handle a chat message — runs the ReAct loop.
-     * Returns JSON with all steps. For SSE streaming, use the admin-ajax endpoint.
      */
     public function handle_chat(WP_REST_Request $request): WP_REST_Response {
         $message    = $request->get_param('message');
         $session_id = $request->get_param('session_id');
+        $user_id    = get_current_user_id();
+
         if (empty($session_id) || $session_id === 'null') {
-            $session_id = wp_generate_uuid4();
+            // Create a new chat in the persistent store.
+            $store  = new SessionStore();
+            $new    = $store->create($user_id, 'New Chat');
+            $session_id = $new['id'];
         }
 
         if (! $this->validate_session_id($session_id)) {
@@ -136,10 +233,11 @@ class AgentController {
             ], 400);
         }
 
+        $store  = new SessionStore();
         $kernel = new Kernel();
 
-        // Restore session if exists.
-        $session = get_transient($this->session_key($session_id));
+        // Restore session from persistent store.
+        $session = $store->get($user_id, $session_id);
         if ($session) {
             $kernel->setMessages($session['messages'] ?? []);
             $kernel->setPendingActions($session['pending_actions'] ?? []);
@@ -152,28 +250,38 @@ class AgentController {
 
         $steps = $kernel->handle($message);
 
-        set_transient($this->session_key($session_id), [
+        // Persist to the chat store.
+        $title = 'New Chat';
+        $store->save($user_id, $session_id, [
             'messages'        => $kernel->getMessages(),
             'pending_actions' => $kernel->getPendingActions(),
-        ], HOUR_IN_SECONDS);
+        ]);
+
+        // Auto-title from first message if still "New Chat".
+        $chat = $store->get($user_id, $session_id);
+        if ($chat && ($chat['title'] ?? 'New Chat') === 'New Chat') {
+            $store->rename($user_id, $session_id, $this->generate_title($message));
+            $title = $this->generate_title($message);
+        }
+
+        $store->set_active($user_id, $session_id);
 
         return new WP_REST_Response([
             'success'    => true,
             'session_id' => $session_id,
+            'title'      => $title,
             'steps'      => $steps,
         ], 200);
     }
 
     /**
      * Handle action confirmation (approve/reject).
-     *
-     * On approval, the agent executes the confirmed action and then
-     * resumes the ReAct loop to continue with any remaining tasks.
      */
     public function handle_confirm(WP_REST_Request $request): WP_REST_Response {
         $action_id  = $request->get_param('action_id');
         $approved   = $request->get_param('approved');
         $session_id = $request->get_param('session_id');
+        $user_id    = get_current_user_id();
 
         if (! $this->validate_session_id($session_id) || ! $this->validate_session_id($action_id)) {
             return new WP_REST_Response([
@@ -182,8 +290,8 @@ class AgentController {
             ], 400);
         }
 
-        // Restore session (bound to user).
-        $session = get_transient($this->session_key($session_id));
+        $store  = new SessionStore();
+        $session = $store->get($user_id, $session_id);
         if (! $session) {
             return new WP_REST_Response([
                 'success' => false,
@@ -196,23 +304,191 @@ class AgentController {
         $kernel->setPendingActions($session['pending_actions'] ?? []);
 
         if ($approved) {
-            // confirmAction now returns an array of steps (observation + resumed loop).
             $steps = $kernel->confirmAction($action_id);
         } else {
             $result = $kernel->rejectAction($action_id);
-            $steps  = [$result]; // Wrap single result in array for consistency.
+            $steps  = [$result];
         }
 
-        // Update session state (bound to user).
-        set_transient($this->session_key($session_id), [
+        $store->save($user_id, $session_id, [
             'messages'        => $kernel->getMessages(),
             'pending_actions' => $kernel->getPendingActions(),
-        ], HOUR_IN_SECONDS);
+        ]);
+        $store->set_active($user_id, $session_id);
 
         return new WP_REST_Response([
             'success'    => true,
             'session_id' => $session_id,
             'steps'      => $steps,
+        ], 200);
+    }
+
+    /**
+     * List all chats (metadata for the sidebar).
+     */
+    public function list_chats(WP_REST_Request $request): WP_REST_Response {
+        $store   = new SessionStore();
+        $user_id = get_current_user_id();
+
+        return new WP_REST_Response([
+            'success'    => true,
+            'chats'      => $store->list($user_id),
+            'active_id'  => $store->get_active($user_id),
+        ], 200);
+    }
+
+    /**
+     * Create a new chat.
+     */
+    public function create_chat(WP_REST_Request $request): WP_REST_Response {
+        $store   = new SessionStore();
+        $user_id = get_current_user_id();
+
+        $new = $store->create($user_id, 'New Chat');
+
+        return new WP_REST_Response([
+            'success' => true,
+            'chat'    => $new,
+        ], 201);
+    }
+
+    /**
+     * Get a specific chat's full messages.
+     */
+    public function get_chat(WP_REST_Request $request): WP_REST_Response {
+        $store   = new SessionStore();
+        $user_id = get_current_user_id();
+        $chat_id = $request->get_param('chat_id');
+
+        $chat = $store->get($user_id, $chat_id);
+
+        if (! $chat) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Chat not found.',
+            ], 404);
+        }
+
+        return new WP_REST_Response([
+            'success'  => true,
+            'chat'     => [
+                'id'            => $chat_id,
+                'title'         => $chat['title'] ?? 'New Chat',
+                'messages'      => $chat['messages'] ?? [],
+                'pending_actions' => $chat['pending_actions'] ?? [],
+                'created_at'    => $chat['created_at'] ?? 0,
+                'updated_at'    => $chat['updated_at'] ?? 0,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Delete a chat.
+     */
+    public function delete_chat(WP_REST_Request $request): WP_REST_Response {
+        $store   = new SessionStore();
+        $user_id = get_current_user_id();
+        $chat_id = $request->get_param('chat_id');
+
+        if (! $this->validate_session_id($chat_id)) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Invalid chat ID.',
+            ], 400);
+        }
+
+        $deleted = $store->delete($user_id, $chat_id);
+
+        if (! $deleted) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Chat not found.',
+            ], 404);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+        ], 200);
+    }
+
+    /**
+     * Rename a chat.
+     */
+    public function rename_chat(WP_REST_Request $request): WP_REST_Response {
+        $store   = new SessionStore();
+        $user_id = get_current_user_id();
+        $chat_id = $request->get_param('chat_id');
+        $title   = $request->get_param('title');
+
+        if (! $this->validate_session_id($chat_id)) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Invalid chat ID.',
+            ], 400);
+        }
+
+        $renamed = $store->rename($user_id, $chat_id, $title);
+
+        if (! $renamed) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Chat not found.',
+            ], 404);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+            'title'   => $title,
+        ], 200);
+    }
+
+    /**
+     * List memory entries.
+     */
+    public function list_memory(WP_REST_Request $request): WP_REST_Response {
+        $store   = new MemoryStore();
+        $user_id = get_current_user_id();
+
+        return new WP_REST_Response([
+            'success' => true,
+            'memory'  => $store->get($user_id),
+        ], 200);
+    }
+
+    /**
+     * Add a memory entry.
+     */
+    public function add_memory(WP_REST_Request $request): WP_REST_Response {
+        $store   = new MemoryStore();
+        $user_id = get_current_user_id();
+        $text    = $request->get_param('text');
+
+        $entry = $store->add($user_id, $text);
+
+        if ($entry['id'] === '') {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => 'Memory text is required.',
+            ], 400);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+            'entry'   => $entry,
+        ], 201);
+    }
+
+    /**
+     * Clear all memory for the user.
+     */
+    public function clear_memory(WP_REST_Request $request): WP_REST_Response {
+        $store   = new MemoryStore();
+        $user_id = get_current_user_id();
+
+        $store->clear($user_id);
+
+        return new WP_REST_Response([
+            'success' => true,
         ], 200);
     }
 }

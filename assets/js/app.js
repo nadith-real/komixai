@@ -1,113 +1,115 @@
 /**
- * WP KOMIX AI — Command Palette App
+ * KOMIX AI — Command Palette App
  *
- * Handles Ctrl+G toggle, REST API communication,
- * real-time log rendering, Action Card approve/reject,
- * and localStorage persistence for UI state.
+ * Sidebar multi-chat with persistent memory, history restoration,
+ * REST API communication, real-time SSE log rendering, Action Card
+ * approve/reject, and localStorage persistence for UI state.
  */
 (function () {
     'use strict';
 
     /* ------------------------------------------------------------------ */
-    /* LocalStorage Keys                                                   */
-    /* ------------------------------------------------------------------ */
-    const STORAGE_PREFIX   = 'komix_';
-    const KEY_SESSION_ID   = STORAGE_PREFIX + 'session_id';
-    const KEY_CHAT_LOG     = STORAGE_PREFIX + 'chat_log';
-    const KEY_DRAFT_INPUT  = STORAGE_PREFIX + 'draft_input';
-
-    /* ------------------------------------------------------------------ */
     /* State                                                               */
     /* ------------------------------------------------------------------ */
-    let sessionId = null;
-    let isProcessing = false;
+    const STORAGE_PREFIX   = 'komix_';
+    const KEY_ACTIVE_CHAT  = STORAGE_PREFIX + 'active_chat';
+    const KEY_DRAFT_INPUT  = STORAGE_PREFIX + 'draft_input';
+    const KEY_CHAT_CACHE   = STORAGE_PREFIX + 'chat_cache';
+
+    let chats          = [];          // Array of chat metadata objects
+    let activeChatId   = null;         // Currently selected chat id
+    let sessionId      = null;         // Active session (same as activeChatId in practice)
+    let isProcessing   = false;
+    let memoryEntries  = [];
 
     /* ------------------------------------------------------------------ */
     /* DOM References                                                      */
     /* ------------------------------------------------------------------ */
-    const palette   = () => document.getElementById('komix-command-palette');
-    const input     = () => document.getElementById('komix-input');
-    const sendBtn   = () => document.getElementById('komix-send');
-    const logEl     = () => document.getElementById('komix-log');
-    const actionsEl = () => document.getElementById('komix-actions');
-    const statusEl  = () => document.getElementById('komix-status');
+    const $ = (id) => document.getElementById(id);
+    const palette       = () => $('komix-command-palette');
+    const input         = () => $('komix-input');
+    const sendBtn       = () => $('komix-send');
+    const logEl         = () => $('komix-log');
+    const actionsEl     = () => $('komix-actions');
+    const statusEl      = () => $('komix-status');
+    const chatListEl    = () => $('komix-chat-list');
+    const chatTitleEl   = () => $('komix-chat-title');
+    const memoryListEl  = () => $('komix-memory-list');
+    const memoryPanel   = () => $('komix-memory-panel');
+    const memoryCountEl = () => $('komix-memory-count');
 
     /* ------------------------------------------------------------------ */
-    /* localStorage Helpers                                                */
+    /* API Helpers                                                         */
     /* ------------------------------------------------------------------ */
-    function saveState() {
-        try {
-            if (sessionId) {
-                localStorage.setItem(KEY_SESSION_ID, sessionId);
-            }
-            const log = logEl();
-            if (log) {
-                localStorage.setItem(KEY_CHAT_LOG, log.innerHTML);
-            }
-        } catch (e) {
-            // Silently fail if localStorage is full or unavailable.
-        }
+    async function apiGet(path) {
+        const res = await fetch(komixData.restUrl + path, {
+            method: 'GET',
+            headers: { 'X-WP-Nonce': komixData.nonce },
+        });
+        return res.json();
     }
 
+    async function apiPost(path, body) {
+        const res = await fetch(komixData.restUrl + path, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': komixData.nonce,
+            },
+            body: JSON.stringify(body || {}),
+        });
+        return res.json();
+    }
+
+    async function apiDelete(path) {
+        const res = await fetch(komixData.restUrl + path, {
+            method: 'DELETE',
+            headers: { 'X-WP-Nonce': komixData.nonce },
+        });
+        return res.json();
+    }
+
+    async function apiPatch(path, body) {
+        const res = await fetch(komixData.restUrl + path, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-WP-Nonce': komixData.nonce,
+            },
+            body: JSON.stringify(body || {}),
+        });
+        return res.json();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* localStorage Helpers                                               */
+    /* ------------------------------------------------------------------ */
     function saveDraft() {
         try {
             const inp = input();
-            if (inp) {
-                localStorage.setItem(KEY_DRAFT_INPUT, inp.value);
-            }
-        } catch (e) {
-            // Silently fail.
-        }
+            if (inp) localStorage.setItem(KEY_DRAFT_INPUT, inp.value);
+        } catch (e) { /* silent */ }
     }
 
-    function restoreState() {
+    function restoreDraft() {
         try {
-            // Restore session ID.
-            const savedSessionId = localStorage.getItem(KEY_SESSION_ID);
-            if (savedSessionId && savedSessionId !== 'null') {
-                sessionId = savedSessionId;
-            }
-
-            // Restore chat log.
-            const savedLog = localStorage.getItem(KEY_CHAT_LOG);
-            const log = logEl();
-            if (savedLog && log) {
-                log.innerHTML = savedLog;
-                log.scrollTop = log.scrollHeight;
-            }
-
-            // Restore draft input.
-            const savedDraft = localStorage.getItem(KEY_DRAFT_INPUT);
+            const saved = localStorage.getItem(KEY_DRAFT_INPUT);
             const inp = input();
-            if (savedDraft && inp) {
-                inp.value = savedDraft;
+            if (saved && inp) {
+                inp.value = saved;
                 autoResize(inp);
             }
-        } catch (e) {
-            // Silently fail.
-        }
+        } catch (e) { /* silent */ }
     }
 
-    function clearState() {
+    function saveActiveChat() {
         try {
-            localStorage.removeItem(KEY_SESSION_ID);
-            localStorage.removeItem(KEY_CHAT_LOG);
-            localStorage.removeItem(KEY_DRAFT_INPUT);
-        } catch (e) {
-            // Silently fail.
-        }
-        sessionId = null;
-        iterationCount = 0;
-        const log = logEl();
-        if (log) log.innerHTML = '';
-        const actions = actionsEl();
-        if (actions) actions.innerHTML = '';
-        const inp = input();
-        if (inp) {
-            inp.value = '';
-            autoResize(inp);
-        }
-        setStatus('Ready', false);
+            if (activeChatId) localStorage.setItem(KEY_ACTIVE_CHAT, activeChatId);
+        } catch (e) { /* silent */ }
+    }
+
+    function getSavedActiveChat() {
+        try { return localStorage.getItem(KEY_ACTIVE_CHAT); } catch (e) { return null; }
     }
 
     /* ------------------------------------------------------------------ */
@@ -136,57 +138,219 @@
     /* Keyboard shortcuts                                                 */
     /* ------------------------------------------------------------------ */
     document.addEventListener('keydown', function (e) {
+        // Close memory panel on Escape first.
+        if (e.key === 'Escape') {
+            if (memoryPanel() && memoryPanel().style.display !== 'none') {
+                closeMemoryPanel();
+                return;
+            }
+            closePalette();
+            return;
+        }
+
         const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
         const modifier = isMac ? e.metaKey : e.ctrlKey;
 
-        // Supported shortcuts to toggle the palette:
-        // - Ctrl/Cmd + G
-        // - Ctrl/Cmd + I
-        // - Ctrl/Cmd + Shift + K
-        const isToggleKey = 
+        const isToggleKey =
             (modifier && e.key.toLowerCase() === 'g' && !e.shiftKey && !e.altKey) ||
             (modifier && e.key.toLowerCase() === 'i' && !e.shiftKey && !e.altKey) ||
             (modifier && e.shiftKey && e.key.toLowerCase() === 'k' && !e.altKey);
-            
+
         if (isToggleKey) {
             e.preventDefault();
             togglePalette();
         }
-        
-        if (e.key === 'Escape') {
-            closePalette();
-        }
     });
 
     /* ------------------------------------------------------------------ */
-    /* Log Rendering — Clean ChatGPT-style                                 */
+    /* Chat list (sidebar)                                                */
     /* ------------------------------------------------------------------ */
-    let iterationCount = 0;
+    async function loadChats() {
+        const data = await apiGet('chats');
+        if (data.success) {
+            chats = data.chats || [];
+            // Determine active chat: saved local → server active → first.
+            if (!activeChatId || !chats.find(c => c.id === activeChatId)) {
+                const saved = getSavedActiveChat();
+                activeChatId = (saved && chats.find(c => c.id === saved))
+                    ? saved
+                    : (data.active_id || (chats[0] && chats[0].id) || null);
+            }
+            renderChatList();
+        }
+    }
 
-    function addLogEntry(type, content) {
+    function renderChatList() {
+        const list = chatListEl();
+        if (!list) return;
+
+        if (chats.length === 0) {
+            list.innerHTML = '<div class="komix-chat-empty">No chats yet</div>';
+            return;
+        }
+
+        list.innerHTML = chats.map(chat => {
+            const active = chat.id === activeChatId ? ' active' : '';
+            return `
+                <div class="komix-chat-item${active}" data-chat-id="${escapeAttr(chat.id)}">
+                    <div class="komix-chat-item-title">${escapeHtml(chat.title || 'New Chat')}</div>
+                    <div class="komix-chat-item-preview">${escapeHtml(chat.preview || '')}</div>
+                    <button class="komix-chat-item-delete" data-delete-id="${escapeAttr(chat.id)}" title="Delete">&times;</button>
+                </div>
+            `;
+        }).join('');
+
+        // Bind item clicks.
+        list.querySelectorAll('.komix-chat-item').forEach(item => {
+            item.addEventListener('click', function (e) {
+                if (e.target.closest('.komix-chat-item-delete')) return;
+                const id = this.getAttribute('data-chat-id');
+                selectChat(id);
+            });
+        });
+
+        // Bind delete buttons.
+        list.querySelectorAll('.komix-chat-item-delete').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const id = this.getAttribute('data-delete-id');
+                deleteChat(id);
+            });
+        });
+    }
+
+    async function selectChat(chatId) {
+        if (isProcessing) return;
+        activeChatId = chatId;
+        sessionId = chatId;
+        saveActiveChat();
+        renderChatList();
+
+        const data = await apiGet('chats/' + encodeURIComponent(chatId));
+        if (data.success && data.chat) {
+            chatTitleEl().textContent = data.chat.title || 'New Chat';
+            renderHistory(data.chat.messages || []);
+            // Scroll to bottom.
+            const log = logEl();
+            if (log) log.scrollTop = log.scrollHeight;
+        } else {
+            chatTitleEl().textContent = 'New Chat';
+            clearLog();
+        }
+        restoreDraft();
+    }
+
+    async function createChat() {
+        if (isProcessing) return;
+        const data = await apiPost('chats');
+        if (data.success && data.chat) {
+            chats.unshift({
+                id: data.chat.id,
+                title: data.chat.title,
+                preview: '',
+                message_count: 0,
+                updated_at: Date.now() / 1000,
+            });
+            activeChatId = data.chat.id;
+            sessionId = data.chat.id;
+            saveActiveChat();
+            chatTitleEl().textContent = 'New Chat';
+            clearLog();
+            renderChatList();
+            input()?.focus();
+        }
+    }
+
+    async function deleteChat(chatId) {
+        const data = await apiDelete('chats/' + encodeURIComponent(chatId));
+        if (data.success) {
+            chats = chats.filter(c => c.id !== chatId);
+            if (activeChatId === chatId) {
+                activeChatId = null;
+                sessionId = null;
+                clearLog();
+                chatTitleEl().textContent = 'New Chat';
+                // Select first remaining chat.
+                if (chats.length > 0) {
+                    selectChat(chats[0].id);
+                }
+            }
+            renderChatList();
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* History rendering (from stored kernel messages)                    */
+    /* ------------------------------------------------------------------ */
+    function renderHistory(messages) {
+        const log = logEl();
+        if (!log) return;
+        log.innerHTML = '';
+
+        messages.forEach(msg => {
+            const role = msg.role || '';
+
+            // Skip system messages — they're prompts, not shown.
+            if (role === 'system') return;
+
+            if (role === 'user') {
+                const content = isString(msg.content) ? msg.content : '';
+                if (content) {
+                    addLogEntryUI('response', 'You: ' + content, true);
+                }
+            } else if (role === 'assistant') {
+                // Render tool calls first (if any), then content.
+                if (msg.tool_calls && msg.tool_calls.length > 0) {
+                    msg.tool_calls.forEach(tc => {
+                        addLogEntryUI('tool_call', {
+                            name: tc.name,
+                            arguments: tc.arguments,
+                        });
+                    });
+                }
+                const content = isString(msg.content) ? msg.content : '';
+                if (content) {
+                    addLogEntryUI('response', content, false);
+                }
+            } else if (role === 'tool') {
+                const name = msg.tool_name || 'tool';
+                let result = msg.content;
+                if (!isString(result)) result = JSON.stringify(result, null, 2);
+                addLogEntryUI('observation', { message: name + ' result', data: result });
+            }
+        });
+    }
+
+    function clearLog() {
+        const log = logEl();
+        if (log) log.innerHTML = '';
+        const actions = actionsEl();
+        if (actions) actions.innerHTML = '';
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Log Rendering                                                      */
+    /* ------------------------------------------------------------------ */
+    function addLogEntryUI(type, content) {
         const log = logEl();
         if (!log) return;
 
-        // ── Thinking: show as compact collapsible step ──
         if (type === 'thinking') {
-            iterationCount++;
             const entry = document.createElement('div');
             entry.className = 'komix-log-entry komix-log-step';
             const summary = typeof content === 'string' ? content : 'Analyzing...';
             const truncated = summary.length > 120 ? summary.substring(0, 120) + '...' : summary;
             entry.innerHTML = `
                 <details class="komix-step-details">
-                    <summary><span class="komix-step-icon">💭</span> Step ${iterationCount}: ${escapeHtml(truncated)}</summary>
+                    <summary><span class="komix-step-icon">💭</span> ${escapeHtml(truncated)}</summary>
                     <div class="komix-step-body">${escapeHtml(summary)}</div>
                 </details>
             `;
             log.appendChild(entry);
             log.scrollTop = log.scrollHeight;
-            saveState();
             return;
         }
 
-        // ── Tool call: show as one-line with collapsible params ──
         if (type === 'tool_call') {
             const entry = document.createElement('div');
             entry.className = 'komix-log-entry komix-log-step';
@@ -199,11 +363,9 @@
             `;
             log.appendChild(entry);
             log.scrollTop = log.scrollHeight;
-            saveState();
             return;
         }
 
-        // ── Observation: show as compact result line ──
         if (type === 'observation') {
             const entry = document.createElement('div');
             entry.className = 'komix-log-entry komix-log-step';
@@ -217,11 +379,9 @@
             `;
             log.appendChild(entry);
             log.scrollTop = log.scrollHeight;
-            saveState();
             return;
         }
 
-        // ── Error: show prominently with optional settings link ──
         if (type === 'error') {
             const entry = document.createElement('div');
             entry.className = 'komix-log-entry komix-log-error';
@@ -231,41 +391,30 @@
                 <span class="komix-log-icon">❌</span>
                 <div class="komix-log-content">
                     ${escapeHtml(msg)}
-                    ${needsSettings ? '<br><a href="admin.php?page=komix-settings" class="komix-settings-link">⚙️ Mở Cài đặt</a>' : ''}
+                    ${needsSettings ? '<br><a href="' + komixData.settingsUrl + '" class="komix-settings-link">⚙️ ' + escapeHtml('Settings') + '</a>' : ''}
                 </div>
             `;
             log.appendChild(entry);
             log.scrollTop = log.scrollHeight;
-            saveState();
             return;
         }
 
-        // ── Response / User message: show as chat bubble ──
-        const entry = document.createElement('div');
+        // response / user
         const isUser = typeof content === 'string' && content.startsWith('You: ');
+        const entry = document.createElement('div');
         entry.className = `komix-log-entry ${isUser ? 'komix-log-user' : 'komix-log-response'}`;
-
         const msg = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
         const displayMsg = isUser ? msg.substring(5) : msg;
-
         entry.innerHTML = `
             <span class="komix-log-icon">${isUser ? '💬' : '🤖'}</span>
             <div class="komix-log-content">${escapeHtml(displayMsg)}</div>
         `;
-
         log.appendChild(entry);
         log.scrollTop = log.scrollHeight;
-
-        // Reset iteration count after response.
-        if (!isUser) {
-            iterationCount = 0;
-        }
-
-        saveState();
     }
 
     /* ------------------------------------------------------------------ */
-    /* Action Cards                                                        */
+    /* Action Cards                                                       */
     /* ------------------------------------------------------------------ */
     function renderActionCard(confirmation) {
         const container = actionsEl();
@@ -305,32 +454,26 @@
             preview += `<strong>Action:</strong> ${escapeHtml(params.action)}<br>`;
         }
 
-        // Build card safely — use textContent for dynamic data.
         const cardTitle = document.createElement('div');
         cardTitle.className = 'komix-action-card-title';
         cardTitle.textContent = '🔐 ' + (confirmation.message || '');
 
         const cardBody = document.createElement('div');
         cardBody.className = 'komix-action-card-body';
-        cardBody.innerHTML = preview; // preview is already escaped above
+        cardBody.innerHTML = preview;
 
-        const actionIdAttr = escapeHtml(confirmation.action_id);
+        const actionIdAttr = escapeAttr(confirmation.action_id);
         const buttonsDiv = document.createElement('div');
         buttonsDiv.className = 'komix-action-buttons';
         buttonsDiv.innerHTML = `
-            <button class="komix-btn komix-btn-approve" data-action-id="${actionIdAttr}">
-                ✅ Approve
-            </button>
-            <button class="komix-btn komix-btn-reject" data-action-id="${actionIdAttr}">
-                ❌ Reject
-            </button>
+            <button class="komix-btn komix-btn-approve" data-action-id="${actionIdAttr}">✅ Approve</button>
+            <button class="komix-btn komix-btn-reject" data-action-id="${actionIdAttr}">❌ Reject</button>
         `;
 
         card.appendChild(cardTitle);
         card.appendChild(cardBody);
         card.appendChild(buttonsDiv);
 
-        // Bind events.
         card.querySelector('.komix-btn-approve').addEventListener('click', () => {
             handleConfirmation(confirmation.action_id, true);
         });
@@ -342,29 +485,41 @@
     }
 
     /* ------------------------------------------------------------------ */
-    /* API Communication                                                   */
+    /* Send message (SSE streaming)                                       */
     /* ------------------------------------------------------------------ */
     async function sendMessage(message) {
         if (isProcessing || !message.trim()) return;
 
         isProcessing = true;
         setStatus('Processing...', true);
-        sendBtn() && (sendBtn().disabled = true);
+        if (sendBtn()) sendBtn().disabled = true;
 
-        // Clear draft after sending.
         try { localStorage.removeItem(KEY_DRAFT_INPUT); } catch (e) {}
 
-        // Show user's message in log.
-        addLogEntry('response', `You: ${message}`);
+        // Ensure we have a session/chat id.
+        let sid = sessionId;
+        if (!sid) {
+            const data = await apiPost('chats');
+            if (data.success && data.chat) {
+                sid = data.chat.id;
+                sessionId = sid;
+                activeChatId = sid;
+                chats.unshift({ id: sid, title: data.chat.title, preview: message, message_count: 1, updated_at: Date.now() / 1000 });
+                renderChatList();
+                chatTitleEl().textContent = 'New Chat';
+                saveActiveChat();
+            }
+        }
+
+        addLogEntryUI('response', `You: ${message}`);
 
         try {
-            // Use admin-ajax.php for SSE streaming.
             const formData = new FormData();
             formData.append('action', 'komix_stream_chat');
             formData.append('_nonce', komixData.streamNonce);
             formData.append('message', message);
-            if (sessionId && sessionId !== 'null') {
-                formData.append('session_id', sessionId);
+            if (sid && sid !== 'null') {
+                formData.append('session_id', sid);
             }
 
             const res = await fetch(komixData.streamUrl, {
@@ -375,7 +530,6 @@
             const contentType = res.headers.get('content-type') || '';
 
             if (contentType.includes('text/event-stream')) {
-                // Read SSE stream.
                 const reader = res.body.getReader();
                 const decoder = new TextDecoder();
                 let buffer = '';
@@ -385,14 +539,12 @@
                     if (done) break;
 
                     buffer += decoder.decode(value, { stream: true });
-
                     const lines = buffer.split('\n');
                     buffer = lines.pop() || '';
 
                     for (const line of lines) {
                         const trimmed = line.trim();
                         if (!trimmed || !trimmed.startsWith('data: ')) continue;
-
                         try {
                             const step = JSON.parse(trimmed.substring(6));
                             processStreamStep(step);
@@ -400,7 +552,6 @@
                     }
                 }
 
-                // Process remaining buffer.
                 if (buffer.trim().startsWith('data: ')) {
                     try {
                         const step = JSON.parse(buffer.trim().substring(6));
@@ -408,26 +559,26 @@
                     } catch (e) {}
                 }
             } else {
-                // JSON fallback (WordPress error or non-SSE response).
                 const data = await res.json();
                 if (data.success === false) {
-                    addLogEntry('error', data.data || 'Request failed.');
+                    addLogEntryUI('error', data.data || 'Request failed.');
                 }
             }
-
         } catch (err) {
-            addLogEntry('error', `Network error: ${err.message}`);
+            addLogEntryUI('error', `Network error: ${err.message}`);
         } finally {
             isProcessing = false;
             setStatus('Ready', false);
-            sendBtn() && (sendBtn().disabled = false);
-            saveState();
+            if (sendBtn()) sendBtn().disabled = false;
+            // Refresh sidebar (title may have been auto-set).
+            loadChats();
         }
     }
 
     function processStreamStep(step) {
         if (step.type === 'session') {
             sessionId = step.session_id;
+            activeChatId = step.session_id;
             return;
         }
         if (step.type === 'done') {
@@ -435,7 +586,6 @@
             return;
         }
 
-        // Update status bar with current step.
         const statusMap = {
             thinking:     '🧠 Thinking...',
             tool_call:    '🔧 Calling tool...',
@@ -449,14 +599,13 @@
         if (step.type === 'confirmation') {
             renderActionCard(step.content);
         } else {
-            addLogEntry(step.type, step.content);
+            addLogEntryUI(step.type, step.content);
         }
     }
 
     async function handleConfirmation(actionId, approved) {
         setStatus(approved ? 'Executing action...' : 'Rejecting...', true);
 
-        // Remove the card.
         const card = document.getElementById(`komix-action-${actionId}`);
         if (card) card.remove();
 
@@ -465,7 +614,7 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-WP-Nonce':   komixData.nonce,
+                    'X-WP-Nonce': komixData.nonce,
                 },
                 body: JSON.stringify({
                     action_id:  actionId,
@@ -476,27 +625,95 @@
 
             const data = await res.json();
 
-            // Process steps from the confirmed/resumed loop.
             if (data.steps) {
                 for (const step of data.steps) {
                     if (step.type === 'confirmation') {
                         renderActionCard(step.content);
                     } else {
-                        addLogEntry(step.type, step.content);
+                        addLogEntryUI(step.type, step.content);
                     }
                 }
             }
-
         } catch (err) {
-            addLogEntry('error', `Confirmation error: ${err.message}`);
+            addLogEntryUI('error', `Confirmation error: ${err.message}`);
         } finally {
             setStatus('Ready', false);
-            saveState();
+            loadChats();
         }
     }
 
     /* ------------------------------------------------------------------ */
-    /* Helpers                                                             */
+    /* Memory                                                             */
+    /* ------------------------------------------------------------------ */
+    async function loadMemory() {
+        const data = await apiGet('memory');
+        if (data.success) {
+            memoryEntries = data.memory || [];
+            if (memoryCountEl()) memoryCountEl().textContent = memoryEntries.length;
+            renderMemory();
+        }
+    }
+
+    function renderMemory() {
+        const list = memoryListEl();
+        if (!list) return;
+
+        if (memoryEntries.length === 0) {
+            list.innerHTML = '<div class="komix-memory-empty">No memories yet</div>';
+            return;
+        }
+
+        list.innerHTML = memoryEntries.map(entry => `
+            <div class="komix-memory-item">
+                <div class="komix-memory-item-text">${escapeHtml(entry.text || '')}</div>
+                <button class="komix-memory-item-delete" data-mem-id="${escapeAttr(entry.id)}" title="Remove">&times;</button>
+            </div>
+        `).join('');
+
+        list.querySelectorAll('.komix-memory-item-delete').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const id = this.getAttribute('data-mem-id');
+                deleteMemory(id);
+            });
+        });
+    }
+
+    function openMemoryPanel() {
+        const panel = memoryPanel();
+        if (!panel) return;
+        panel.style.display = 'flex';
+        loadMemory();
+    }
+
+    function closeMemoryPanel() {
+        const panel = memoryPanel();
+        if (panel) panel.style.display = 'none';
+    }
+
+    async function addMemory() {
+        const inp = $('komix-memory-input');
+        if (!inp) return;
+        const text = inp.value.trim();
+        if (!text) return;
+
+        const data = await apiPost('memory', { text });
+        if (data.success) {
+            inp.value = '';
+            loadMemory();
+        }
+    }
+
+    async function deleteMemory(entryId) {
+        // Remove locally then re-fetch.
+        memoryEntries = memoryEntries.filter(e => e.id !== entryId);
+        renderMemory();
+        if (memoryCountEl()) memoryCountEl().textContent = memoryEntries.length;
+        // Refresh from server to stay consistent.
+        loadMemory();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Helpers                                                            */
     /* ------------------------------------------------------------------ */
     function setStatus(text, loading) {
         const el = statusEl();
@@ -513,20 +730,42 @@
         return div.innerHTML;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Auto-resize Textarea                                                */
-    /* ------------------------------------------------------------------ */
+    function escapeAttr(str) {
+        return escapeHtml(str);
+    }
+
+    function isString(v) {
+        return typeof v === 'string';
+    }
+
     function autoResize(el) {
         el.style.height = 'auto';
         el.style.height = el.scrollHeight + 'px';
     }
 
     /* ------------------------------------------------------------------ */
-    /* Event Bindings (DOM Ready)                                          */
+    /* Event Bindings (DOM Ready)                                         */
     /* ------------------------------------------------------------------ */
     document.addEventListener('DOMContentLoaded', function () {
-        // Restore saved UI state.
-        restoreState();
+        restoreDraft();
+
+        // New Chat button.
+        const newChatBtn = $('komix-new-chat');
+        if (newChatBtn) {
+            newChatBtn.addEventListener('click', createChat);
+        }
+
+        // Close button.
+        const closeBtn = document.querySelector('.komix-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closePalette);
+        }
+
+        // Backdrop click.
+        const backdrop = document.querySelector('.komix-backdrop');
+        if (backdrop) {
+            backdrop.addEventListener('click', closePalette);
+        }
 
         // Send button.
         const btn = sendBtn();
@@ -556,30 +795,42 @@
                 }
             });
 
-            // Auto-resize on typing + save draft.
             inp.addEventListener('input', function () {
                 autoResize(inp);
                 saveDraft();
             });
         }
 
-        // Close button — just hides, preserves state.
-        const closeBtn = document.querySelector('.komix-close');
-        if (closeBtn) {
-            closeBtn.addEventListener('click', closePalette);
+        // Memory panel.
+        const memoryBtn = $('komix-memory-btn');
+        if (memoryBtn) {
+            memoryBtn.addEventListener('click', openMemoryPanel);
+        }
+        const memoryClose = $('komix-memory-close');
+        if (memoryClose) {
+            memoryClose.addEventListener('click', closeMemoryPanel);
+        }
+        const memoryAdd = $('komix-memory-add');
+        if (memoryAdd) {
+            memoryAdd.addEventListener('click', addMemory);
+        }
+        const memoryInput = $('komix-memory-input');
+        if (memoryInput) {
+            memoryInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addMemory();
+                }
+            });
         }
 
-        // New Chat button — clears everything.
-        const newChatBtn = document.getElementById('komix-new-chat');
-        if (newChatBtn) {
-            newChatBtn.addEventListener('click', clearState);
-        }
-
-        // Backdrop click — just hides, preserves state.
-        const backdrop = document.querySelector('.komix-backdrop');
-        if (backdrop) {
-            backdrop.addEventListener('click', closePalette);
-        }
+        // Initial load: chats, memory, restore last active chat.
+        loadChats().then(function () {
+            loadMemory();
+            if (activeChatId) {
+                selectChat(activeChatId);
+            }
+        });
     });
 
 })();
