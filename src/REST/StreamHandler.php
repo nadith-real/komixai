@@ -7,6 +7,7 @@ namespace OpenClaw\REST;
 defined('ABSPATH') || exit;
 
 use OpenClaw\Agent\Kernel;
+use OpenClaw\Services\SessionStore;
 
 /**
  * SSE Streaming handler via admin-ajax.php.
@@ -56,7 +57,10 @@ class StreamHandler {
         }
 
         if (empty($session_id) || $session_id === 'null') {
-            $session_id = wp_generate_uuid4();
+            // Create a new chat in the persistent store.
+            $store     = new SessionStore();
+            $new_chat  = $store->create($user_id, 'New Chat');
+            $session_id = $new_chat['id'];
         }
 
         if (! $this->validate_session_id($session_id)) {
@@ -77,11 +81,11 @@ class StreamHandler {
         // Send session ID immediately.
         $this->sse_send(['type' => 'session', 'session_id' => $session_id]);
 
+        $store  = new SessionStore();
         $kernel = new Kernel();
 
-        // Restore session.
-        $session_key = 'komix_session_' . $user_id . '_' . $session_id;
-        $session = get_transient($session_key);
+        // Restore session from persistent store.
+        $session = $store->get($user_id, $session_id);
         if ($session) {
             $kernel->setMessages($session['messages'] ?? []);
             $kernel->setPendingActions($session['pending_actions'] ?? []);
@@ -97,11 +101,21 @@ class StreamHandler {
             $this->sse_send($step);
         });
 
-        // Save session.
-        set_transient($session_key, [
+        // Persist to the chat store.
+        $store->save($user_id, $session_id, [
             'messages'        => $kernel->getMessages(),
             'pending_actions' => $kernel->getPendingActions(),
-        ], HOUR_IN_SECONDS);
+        ]);
+
+        // Auto-title from first message if still "New Chat".
+        $chat = $store->get($user_id, $session_id);
+        if ($chat && ($chat['title'] ?? 'New Chat') === 'New Chat') {
+            $title = trim(wp_strip_all_tags($message));
+            $title = mb_substr($title, 0, 40);
+            $store->rename($user_id, $session_id, $title !== '' ? $title : 'New Chat');
+        }
+
+        $store->set_active($user_id, $session_id);
 
         $this->sse_send(['type' => 'done', 'session_id' => $session_id]);
         exit;

@@ -15,7 +15,7 @@
     // Provider field toggle (LLM tab).
     var providerSelect = document.getElementById('llm_provider');
     if (providerSelect) {
-        var providers = ['openai', 'anthropic', 'gemini', 'cloudflare'];
+        var providers = ['openai', 'anthropic', 'gemini', 'cloudflare', 'openrouter', 'coarena'];
         providers.forEach(function(p) {
             document.querySelectorAll('.komix-provider-' + p).forEach(function(el) {
                 var tr = el.closest('tr');

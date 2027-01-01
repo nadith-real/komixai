@@ -11,6 +11,8 @@ use OpenClaw\LLM\OpenAIClient;
 use OpenClaw\LLM\AnthropicClient;
 use OpenClaw\LLM\GeminiClient;
 use OpenClaw\LLM\CloudflareClient;
+use OpenClaw\LLM\OpenRouterClient;
+use OpenClaw\LLM\CoarenaClient;
 use OpenClaw\Tools\Manager;
 use OpenClaw\Actions\ContentTool;
 use OpenClaw\Actions\SystemTool;
@@ -62,6 +64,12 @@ class Kernel {
                 break;
             case 'cloudflare':
                 $this->llm = new CloudflareClient();
+                break;
+            case 'openrouter':
+                $this->llm = new OpenRouterClient();
+                break;
+            case 'coarena':
+                $this->llm = new CoarenaClient();
                 break;
             default:
                 $this->llm = new OpenAIClient();
@@ -660,6 +668,13 @@ class Kernel {
         $prompt .= "- When acting, call the appropriate tool with correct parameters.\n";
         $prompt .= "- When done, summarize what you accomplished with key details (post ID, URL, status).\n";
         $prompt .= "- **IMPORTANT: Your final response should be a summary of ACTIONS TAKEN, not the content itself.**\n\n";
+
+        // Inject long-term memory so the Agent remembers facts across chats.
+        $memorySection = (new \OpenClaw\Services\MemoryStore())->get_for_prompt(get_current_user_id());
+        if ($memorySection !== '') {
+            $prompt .= $memorySection;
+        }
+
         $prompt .= $siteContext;
 
         return $prompt;

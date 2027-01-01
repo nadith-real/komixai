@@ -25,6 +25,8 @@ class Settings {
         'gemini_api_key_4',
         'gemini_api_key_5',
         'cloudflare_api_token',
+        'openrouter_api_key',
+        'coarena_api_key',
         'google_cse_api_key',
         'telegram_bot_token',
         'telegram_secret_token',
@@ -218,6 +220,8 @@ class Settings {
                 'gemini'    => 'Google Gemini (AI Studio)',
                 'anthropic' => 'Anthropic (Claude)',
                 'cloudflare' => 'Cloudflare Workers AI (Free)',
+                'openrouter' => 'OpenRouter',
+                'coarena'   => 'Coarena',
             ],
         ]);
 
@@ -323,6 +327,34 @@ class Settings {
                 '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b'   => 'DeepSeek R1 32B (Reasoning)',
             ],
             'data-provider' => 'cloudflare',
+        ]);
+
+        // OpenRouter API Key.
+        add_settings_field('openrouter_api_key', __('OpenRouter API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
+            'label_for' => 'openrouter_api_key',
+            'description' => __('Get your key at openrouter.ai/keys (starts with sk-or-).', 'komix-ai'),
+            'data-provider' => 'openrouter',
+        ]);
+
+        // OpenRouter Model.
+        add_settings_field('openrouter_model', __('OpenRouter Model', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
+            'label_for' => 'openrouter_model',
+            'description' => __('Model slug in author/model form, e.g. openai/gpt-4o or anthropic/claude-sonnet-4.', 'komix-ai'),
+            'data-provider' => 'openrouter',
+        ]);
+
+        // Coarena API Key.
+        add_settings_field('coarena_api_key', __('Coarena API Key', 'komix-ai'), [$this, 'render_password_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
+            'label_for' => 'coarena_api_key',
+            'description' => __('Get your free key at coarena.ai/account/api. Free daily usage available.', 'komix-ai'),
+            'data-provider' => 'coarena',
+        ]);
+
+        // Coarena Model.
+        add_settings_field('coarena_model', __('Coarena Model', 'komix-ai'), [$this, 'render_text_field'], self::PAGE_SLUG . '_llm', 'komix_llm', [
+            'label_for' => 'coarena_model',
+            'description' => __('Model id from coarena.ai (e.g. deepseek-v4-1-flash-1017). See GET /api/v1/models.', 'komix-ai'),
+            'data-provider' => 'coarena',
         ]);
 
         // Google CSE API Key.
@@ -480,6 +512,10 @@ class Settings {
             'cloudflare_account_id'     => '',
             'cloudflare_api_token'      => '',
             'cloudflare_model'          => '@cf/qwen/qwen2.5-72b-instruct',
+            'openrouter_api_key'        => '',
+            'openrouter_model'          => 'openai/gpt-4o',
+            'coarena_api_key'           => '',
+            'coarena_model'             => 'deepseek-v4-1-flash-1017',
             'google_cse_api_key'        => '',
             'google_cse_cx'             => '',
             'max_iterations'            => 10,
@@ -506,7 +542,7 @@ class Settings {
 
     public function sanitize_settings(array $input): array {
         $sanitized = [
-            'llm_provider'              => in_array($input['llm_provider'] ?? '', ['openai', 'anthropic', 'gemini', 'cloudflare'], true) ? $input['llm_provider'] : 'openai',
+            'llm_provider'              => in_array($input['llm_provider'] ?? '', ['openai', 'anthropic', 'gemini', 'cloudflare', 'openrouter', 'coarena'], true) ? $input['llm_provider'] : 'openai',
             'openai_api_key'            => trim(wp_unslash((string) ($input['openai_api_key'] ?? ''))),
             'openai_model'              => sanitize_text_field($input['openai_model'] ?? 'gpt-4o'),
             'anthropic_api_key'         => trim(wp_unslash((string) ($input['anthropic_api_key'] ?? ''))),
@@ -520,6 +556,10 @@ class Settings {
             'cloudflare_account_id'     => sanitize_text_field($input['cloudflare_account_id'] ?? ''),
             'cloudflare_api_token'      => trim(wp_unslash((string) ($input['cloudflare_api_token'] ?? ''))),
             'cloudflare_model'          => sanitize_text_field($input['cloudflare_model'] ?? '@cf/qwen/qwen2.5-72b-instruct'),
+            'openrouter_api_key'        => trim(wp_unslash((string) ($input['openrouter_api_key'] ?? ''))),
+            'openrouter_model'          => sanitize_text_field($input['openrouter_model'] ?? 'openai/gpt-4o'),
+            'coarena_api_key'           => trim(wp_unslash((string) ($input['coarena_api_key'] ?? ''))),
+            'coarena_model'             => sanitize_text_field($input['coarena_model'] ?? 'deepseek-v4-1-flash-1017'),
             'google_cse_api_key'        => trim(wp_unslash((string) ($input['google_cse_api_key'] ?? ''))),
             'google_cse_cx'             => sanitize_text_field($input['google_cse_cx'] ?? ''),
             'max_iterations'            => max(1, min(20, absint($input['max_iterations'] ?? 10))),
