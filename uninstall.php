@@ -10,12 +10,12 @@ if (! defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 // Remove plugin options.
-delete_option('wpoc_settings');
+delete_option('komix_settings');
 
 // Remove capabilities.
-$wpoc_admin_role = get_role('administrator');
-if ($wpoc_admin_role) {
-    $wpoc_admin_role->remove_cap('manage_open_claw');
+$komix_admin_role = get_role('administrator');
+if ($komix_admin_role) {
+    $komix_admin_role->remove_cap('manage_komix');
 }
 
 // Clear transients (including user-bound sessions).
@@ -24,7 +24,7 @@ global $wpdb;
 $wpdb->query(
     $wpdb->prepare(
         "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-        $wpdb->esc_like('_transient_wpoc_') . '%',
-        $wpdb->esc_like('_transient_timeout_wpoc_') . '%'
+        $wpdb->esc_like('_transient_komix_') . '%',
+        $wpdb->esc_like('_transient_timeout_komix_') . '%'
     )
 );

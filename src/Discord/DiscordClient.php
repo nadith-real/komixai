@@ -67,20 +67,20 @@ class DiscordClient {
      *
      * @return array|false
      */
-    public function upsertAgentCommand(string $applicationId, string $commandName = 'openclaw', string $guildId = '') {
+    public function upsertAgentCommand(string $applicationId, string $commandName = 'komix', string $guildId = '') {
         $payload = [
             'name'        => $commandName,
-            'description' => 'Control DXTechAI Claw Agent from Discord',
+            'description' => 'Control KOMIX AI from Discord',
             'options'     => [
                 [
                     'type'        => 1, // SUB_COMMAND
                     'name'        => 'run',
-                    'description' => 'Run a prompt with DXTechAI Claw Agent',
+                    'description' => 'Run a prompt with KOMIX AI',
                     'options'     => [
                         [
                             'type'        => 3, // STRING
                             'name'        => 'prompt',
-                            'description' => 'What should DXTechAI Claw Agent do?',
+                            'description' => 'What should KOMIX AI do?',
                             'required'    => true,
                         ],
                     ],

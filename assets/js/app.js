@@ -1,5 +1,5 @@
 /**
- * WP DXTechAI Claw Agent — Command Palette App
+ * WP KOMIX AI — Command Palette App
  *
  * Handles Ctrl+G toggle, REST API communication,
  * real-time log rendering, Action Card approve/reject,
@@ -11,7 +11,7 @@
     /* ------------------------------------------------------------------ */
     /* LocalStorage Keys                                                   */
     /* ------------------------------------------------------------------ */
-    const STORAGE_PREFIX   = 'wpoc_';
+    const STORAGE_PREFIX   = 'komix_';
     const KEY_SESSION_ID   = STORAGE_PREFIX + 'session_id';
     const KEY_CHAT_LOG     = STORAGE_PREFIX + 'chat_log';
     const KEY_DRAFT_INPUT  = STORAGE_PREFIX + 'draft_input';
@@ -25,12 +25,12 @@
     /* ------------------------------------------------------------------ */
     /* DOM References                                                      */
     /* ------------------------------------------------------------------ */
-    const palette   = () => document.getElementById('wpoc-command-palette');
-    const input     = () => document.getElementById('wpoc-input');
-    const sendBtn   = () => document.getElementById('wpoc-send');
-    const logEl     = () => document.getElementById('wpoc-log');
-    const actionsEl = () => document.getElementById('wpoc-actions');
-    const statusEl  = () => document.getElementById('wpoc-status');
+    const palette   = () => document.getElementById('komix-command-palette');
+    const input     = () => document.getElementById('komix-input');
+    const sendBtn   = () => document.getElementById('komix-send');
+    const logEl     = () => document.getElementById('komix-log');
+    const actionsEl = () => document.getElementById('komix-actions');
+    const statusEl  = () => document.getElementById('komix-status');
 
     /* ------------------------------------------------------------------ */
     /* localStorage Helpers                                                */
@@ -171,13 +171,13 @@
         if (type === 'thinking') {
             iterationCount++;
             const entry = document.createElement('div');
-            entry.className = 'wpoc-log-entry wpoc-log-step';
+            entry.className = 'komix-log-entry komix-log-step';
             const summary = typeof content === 'string' ? content : 'Analyzing...';
             const truncated = summary.length > 120 ? summary.substring(0, 120) + '...' : summary;
             entry.innerHTML = `
-                <details class="wpoc-step-details">
-                    <summary><span class="wpoc-step-icon">💭</span> Step ${iterationCount}: ${escapeHtml(truncated)}</summary>
-                    <div class="wpoc-step-body">${escapeHtml(summary)}</div>
+                <details class="komix-step-details">
+                    <summary><span class="komix-step-icon">💭</span> Step ${iterationCount}: ${escapeHtml(truncated)}</summary>
+                    <div class="komix-step-body">${escapeHtml(summary)}</div>
                 </details>
             `;
             log.appendChild(entry);
@@ -189,12 +189,12 @@
         // ── Tool call: show as one-line with collapsible params ──
         if (type === 'tool_call') {
             const entry = document.createElement('div');
-            entry.className = 'wpoc-log-entry wpoc-log-step';
+            entry.className = 'komix-log-entry komix-log-step';
             const toolName = typeof content === 'object' ? content.name : String(content);
             entry.innerHTML = `
-                <details class="wpoc-step-details">
-                    <summary><span class="wpoc-step-icon">🔧</span> ${escapeHtml(toolName)}</summary>
-                    <pre class="wpoc-step-body">${escapeHtml(typeof content === 'object' ? JSON.stringify(content.arguments, null, 2) : '')}</pre>
+                <details class="komix-step-details">
+                    <summary><span class="komix-step-icon">🔧</span> ${escapeHtml(toolName)}</summary>
+                    <pre class="komix-step-body">${escapeHtml(typeof content === 'object' ? JSON.stringify(content.arguments, null, 2) : '')}</pre>
                 </details>
             `;
             log.appendChild(entry);
@@ -206,13 +206,13 @@
         // ── Observation: show as compact result line ──
         if (type === 'observation') {
             const entry = document.createElement('div');
-            entry.className = 'wpoc-log-entry wpoc-log-step';
+            entry.className = 'komix-log-entry komix-log-step';
             const icon = (typeof content === 'object' && content.success) ? '✅' : '❌';
             const msg = typeof content === 'object' ? (content.message || '') : String(content);
             entry.innerHTML = `
-                <details class="wpoc-step-details">
-                    <summary><span class="wpoc-step-icon">${icon}</span> ${escapeHtml(msg)}</summary>
-                    <pre class="wpoc-step-body">${escapeHtml(typeof content === 'object' && content.data ? JSON.stringify(content.data, null, 2) : '')}</pre>
+                <details class="komix-step-details">
+                    <summary><span class="komix-step-icon">${icon}</span> ${escapeHtml(msg)}</summary>
+                    <pre class="komix-step-body">${escapeHtml(typeof content === 'object' && content.data ? JSON.stringify(content.data, null, 2) : '')}</pre>
                 </details>
             `;
             log.appendChild(entry);
@@ -224,14 +224,14 @@
         // ── Error: show prominently with optional settings link ──
         if (type === 'error') {
             const entry = document.createElement('div');
-            entry.className = 'wpoc-log-entry wpoc-log-error';
+            entry.className = 'komix-log-entry komix-log-error';
             const msg = typeof content === 'string' ? content : JSON.stringify(content);
             const needsSettings = /API Key|Settings|exceeded.*quota|quota|invalid/i.test(msg);
             entry.innerHTML = `
-                <span class="wpoc-log-icon">❌</span>
-                <div class="wpoc-log-content">
+                <span class="komix-log-icon">❌</span>
+                <div class="komix-log-content">
                     ${escapeHtml(msg)}
-                    ${needsSettings ? '<br><a href="admin.php?page=wpoc-settings" class="wpoc-settings-link">⚙️ Mở Cài đặt</a>' : ''}
+                    ${needsSettings ? '<br><a href="admin.php?page=komix-settings" class="komix-settings-link">⚙️ Mở Cài đặt</a>' : ''}
                 </div>
             `;
             log.appendChild(entry);
@@ -243,14 +243,14 @@
         // ── Response / User message: show as chat bubble ──
         const entry = document.createElement('div');
         const isUser = typeof content === 'string' && content.startsWith('You: ');
-        entry.className = `wpoc-log-entry ${isUser ? 'wpoc-log-user' : 'wpoc-log-response'}`;
+        entry.className = `komix-log-entry ${isUser ? 'komix-log-user' : 'komix-log-response'}`;
 
         const msg = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
         const displayMsg = isUser ? msg.substring(5) : msg;
 
         entry.innerHTML = `
-            <span class="wpoc-log-icon">${isUser ? '💬' : '🤖'}</span>
-            <div class="wpoc-log-content">${escapeHtml(displayMsg)}</div>
+            <span class="komix-log-icon">${isUser ? '💬' : '🤖'}</span>
+            <div class="komix-log-content">${escapeHtml(displayMsg)}</div>
         `;
 
         log.appendChild(entry);
@@ -272,8 +272,8 @@
         if (!container) return;
 
         const card = document.createElement('div');
-        card.className = 'wpoc-action-card';
-        card.id = `wpoc-action-${confirmation.action_id}`;
+        card.className = 'komix-action-card';
+        card.id = `komix-action-${confirmation.action_id}`;
 
         const params = confirmation.params || {};
         let preview = '';
@@ -307,21 +307,21 @@
 
         // Build card safely — use textContent for dynamic data.
         const cardTitle = document.createElement('div');
-        cardTitle.className = 'wpoc-action-card-title';
+        cardTitle.className = 'komix-action-card-title';
         cardTitle.textContent = '🔐 ' + (confirmation.message || '');
 
         const cardBody = document.createElement('div');
-        cardBody.className = 'wpoc-action-card-body';
+        cardBody.className = 'komix-action-card-body';
         cardBody.innerHTML = preview; // preview is already escaped above
 
         const actionIdAttr = escapeHtml(confirmation.action_id);
         const buttonsDiv = document.createElement('div');
-        buttonsDiv.className = 'wpoc-action-buttons';
+        buttonsDiv.className = 'komix-action-buttons';
         buttonsDiv.innerHTML = `
-            <button class="wpoc-btn wpoc-btn-approve" data-action-id="${actionIdAttr}">
+            <button class="komix-btn komix-btn-approve" data-action-id="${actionIdAttr}">
                 ✅ Approve
             </button>
-            <button class="wpoc-btn wpoc-btn-reject" data-action-id="${actionIdAttr}">
+            <button class="komix-btn komix-btn-reject" data-action-id="${actionIdAttr}">
                 ❌ Reject
             </button>
         `;
@@ -331,10 +331,10 @@
         card.appendChild(buttonsDiv);
 
         // Bind events.
-        card.querySelector('.wpoc-btn-approve').addEventListener('click', () => {
+        card.querySelector('.komix-btn-approve').addEventListener('click', () => {
             handleConfirmation(confirmation.action_id, true);
         });
-        card.querySelector('.wpoc-btn-reject').addEventListener('click', () => {
+        card.querySelector('.komix-btn-reject').addEventListener('click', () => {
             handleConfirmation(confirmation.action_id, false);
         });
 
@@ -360,14 +360,14 @@
         try {
             // Use admin-ajax.php for SSE streaming.
             const formData = new FormData();
-            formData.append('action', 'wpoc_stream_chat');
-            formData.append('_nonce', wpocData.streamNonce);
+            formData.append('action', 'komix_stream_chat');
+            formData.append('_nonce', komixData.streamNonce);
             formData.append('message', message);
             if (sessionId && sessionId !== 'null') {
                 formData.append('session_id', sessionId);
             }
 
-            const res = await fetch(wpocData.streamUrl, {
+            const res = await fetch(komixData.streamUrl, {
                 method: 'POST',
                 body: formData,
             });
@@ -457,15 +457,15 @@
         setStatus(approved ? 'Executing action...' : 'Rejecting...', true);
 
         // Remove the card.
-        const card = document.getElementById(`wpoc-action-${actionId}`);
+        const card = document.getElementById(`komix-action-${actionId}`);
         if (card) card.remove();
 
         try {
-            const res = await fetch(wpocData.restUrl + 'agent/confirm', {
+            const res = await fetch(komixData.restUrl + 'agent/confirm', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-WP-Nonce':   wpocData.nonce,
+                    'X-WP-Nonce':   komixData.nonce,
                 },
                 body: JSON.stringify({
                     action_id:  actionId,
@@ -502,7 +502,7 @@
         const el = statusEl();
         if (!el) return;
         el.innerHTML = loading
-            ? `<span class="wpoc-spinner"></span> ${escapeHtml(text)}`
+            ? `<span class="komix-spinner"></span> ${escapeHtml(text)}`
             : escapeHtml(text);
     }
 
@@ -564,19 +564,19 @@
         }
 
         // Close button — just hides, preserves state.
-        const closeBtn = document.querySelector('.wpoc-close');
+        const closeBtn = document.querySelector('.komix-close');
         if (closeBtn) {
             closeBtn.addEventListener('click', closePalette);
         }
 
         // New Chat button — clears everything.
-        const newChatBtn = document.getElementById('wpoc-new-chat');
+        const newChatBtn = document.getElementById('komix-new-chat');
         if (newChatBtn) {
             newChatBtn.addEventListener('click', clearState);
         }
 
         // Backdrop click — just hides, preserves state.
-        const backdrop = document.querySelector('.wpoc-backdrop');
+        const backdrop = document.querySelector('.komix-backdrop');
         if (backdrop) {
             backdrop.addEventListener('click', closePalette);
         }

@@ -58,7 +58,7 @@ class ContextProvider {
      * Get raw snapshot data (cached for 5 minutes).
      */
     public function getRawSnapshot(): array {
-        $cached = get_transient('wpoc_site_snapshot');
+        $cached = get_transient('komix_site_snapshot');
         if ($cached !== false) {
             return $cached;
         }
@@ -77,7 +77,7 @@ class ContextProvider {
             'user'       => $this->getCurrentUser(),
         ];
 
-        set_transient('wpoc_site_snapshot', $data, 5 * MINUTE_IN_SECONDS);
+        set_transient('komix_site_snapshot', $data, 5 * MINUTE_IN_SECONDS);
 
         return $data;
     }

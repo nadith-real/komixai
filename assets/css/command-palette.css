@@ -1,10 +1,27 @@
 /* ==========================================================================
-   WP DXTechAI Claw Agent — Command Palette
-   Modern glassmorphism overlay with dark theme
+   KOMIX AI — Command Palette
+   Anthropic-inspired grey-white theme · sharp corners (no rounded edges)
    ========================================================================== */
 
+/* --- Design tokens --- */
+.komix-overlay {
+    --kmx-bg:          #ffffff;
+    --kmx-surface:     #fafafa;
+    --kmx-surface-2:   #f5f5f5;
+    --kmx-border:      #e0e0e0;
+    --kmx-border-soft: #ececec;
+    --kmx-ink:         #1a1a1a;
+    --kmx-ink-soft:    #3d3d3d;
+    --kmx-muted:       #6b6b6b;
+    --kmx-faint:       #9a9a9a;
+    --kmx-accent:      #1a1a1a;
+    --kmx-user:        #efefef;
+    --kmx-error:       #b42318;
+    --kmx-error-bg:    #fef3f2;
+}
+
 /* --- Overlay --- */
-.wpoc-overlay {
+.komix-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -17,42 +34,38 @@
     padding-top: 10vh;
 }
 
-.wpoc-backdrop {
+.komix-backdrop {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(20, 20, 20, 0.45);
 }
 
 /* --- Palette Container --- */
-.wpoc-palette {
+.komix-palette {
     position: relative;
     z-index: 1;
     width: 90vw;
     max-width: 720px;
     max-height: 75vh;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
+    background: var(--kmx-bg);
+    border: 1px solid var(--kmx-border);
     box-shadow:
-        0 25px 50px rgba(0, 0, 0, 0.5),
-        0 0 60px rgba(94, 53, 177, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        0 20px 45px rgba(0, 0, 0, 0.18),
+        0 0 0 1px rgba(0, 0, 0, 0.02);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    animation: wpoc-slide-in 0.2s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    animation: komix-slide-in 0.18s ease-out;
 }
 
-@keyframes wpoc-slide-in {
+@keyframes komix-slide-in {
     from {
         opacity: 0;
-        transform: translateY(-20px) scale(0.98);
+        transform: translateY(-12px) scale(0.99);
     }
     to {
         opacity: 1;
@@ -61,59 +74,58 @@
 }
 
 /* --- Header --- */
-.wpoc-header {
+.komix-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--kmx-border);
+    background: var(--kmx-surface);
 }
 
-.wpoc-logo {
-    font-size: 16px;
-    font-weight: 700;
-    color: #e0e0ff;
-    letter-spacing: 0.5px;
+.komix-logo {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--kmx-ink);
+    letter-spacing: 0.2px;
 }
 
-.wpoc-close,
-.wpoc-new-chat {
+.komix-close,
+.komix-new-chat {
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 18px;
+    color: var(--kmx-muted);
+    font-size: 17px;
     cursor: pointer;
-    padding: 4px 6px;
+    padding: 4px 8px;
     line-height: 1;
-    transition: color 0.15s;
-    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
 }
 
-.wpoc-close {
-    font-size: 24px;
+.komix-close {
+    font-size: 22px;
 }
 
-.wpoc-close:hover,
-.wpoc-new-chat:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
+.komix-close:hover,
+.komix-new-chat:hover {
+    color: var(--kmx-ink);
+    background: var(--kmx-surface-2);
 }
 
-.wpoc-input-area {
+.komix-input-area {
     display: flex;
     align-items: flex-end;
     gap: 8px;
     padding: 12px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--kmx-border);
 }
 
-.wpoc-search-input {
+.komix-search-input {
     flex: 1;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
+    background: var(--kmx-surface);
+    border: 1px solid var(--kmx-border);
     padding: 12px 16px;
-    color: #fff;
+    color: var(--kmx-ink);
     font-size: 15px;
     line-height: 1.5;
     outline: none;
@@ -125,336 +137,336 @@
     font-family: inherit;
 }
 
-.wpoc-search-input::placeholder {
-    color: rgba(255, 255, 255, 0.35);
+.komix-search-input::placeholder {
+    color: var(--kmx-faint);
 }
 
-.wpoc-search-input:focus {
-    border-color: rgba(94, 53, 177, 0.6);
-    box-shadow: 0 0 0 3px rgba(94, 53, 177, 0.15);
+.komix-search-input:focus {
+    border-color: var(--kmx-ink);
+    box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.08);
+    background: var(--kmx-bg);
 }
 
-.wpoc-send-btn {
-    background: linear-gradient(135deg, #5e35b1, #7c4dff);
-    border: none;
-    border-radius: 10px;
-    padding: 10px 12px;
-    color: #fff;
+.komix-send-btn {
+    background: var(--kmx-accent);
+    border: 1px solid var(--kmx-accent);
+    padding: 10px 14px;
+    color: #ffffff;
     cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.2s;
+    transition: opacity 0.15s;
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 16px;
+    line-height: 1;
 }
 
-.wpoc-send-btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 4px 15px rgba(94, 53, 177, 0.4);
+.komix-send-btn:hover {
+    opacity: 0.85;
 }
 
-.wpoc-send-btn:disabled {
-    opacity: 0.5;
+.komix-send-btn:disabled {
+    opacity: 0.4;
     cursor: not-allowed;
-    transform: none;
 }
 
 /* --- Log Container --- */
-.wpoc-log-container {
+.komix-log-container {
     flex: 1;
     overflow-y: auto;
     padding: 16px 20px;
     min-height: 100px;
     max-height: 40vh;
     scroll-behavior: smooth;
+    background: var(--kmx-bg);
 }
 
-.wpoc-log-entry {
+.komix-log-entry {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     margin-bottom: 12px;
     padding: 10px 14px;
-    border-radius: 10px;
     font-size: 13px;
     line-height: 1.5;
-    animation: wpoc-fade-in 0.3s ease-out;
+    animation: komix-fade-in 0.25s ease-out;
 }
 
-@keyframes wpoc-fade-in {
-    from { opacity: 0; transform: translateY(6px); }
+@keyframes komix-fade-in {
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-.wpoc-log-icon {
+.komix-log-icon {
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 14px;
 }
 
-.wpoc-log-content {
+.komix-log-content {
     flex: 1;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--kmx-ink-soft);
     word-break: break-word;
 }
 
-.wpoc-log-content pre {
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 6px;
+.komix-log-content pre {
+    background: var(--kmx-surface-2);
+    border: 1px solid var(--kmx-border-soft);
     padding: 8px 12px;
     margin: 6px 0 0;
     font-size: 12px;
-    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, monospace;
     overflow-x: auto;
-    color: #a0cfff;
+    color: var(--kmx-ink-soft);
 }
 
 /* Log types — Clean chat style */
-.wpoc-log-step {
+.komix-log-step {
     background: transparent;
     border: none;
     padding: 2px 0;
     margin-bottom: 2px;
 }
 
-.wpoc-step-details {
+.komix-step-details {
     width: 100%;
 }
 
-.wpoc-step-details summary {
+.komix-step-details summary {
     cursor: pointer;
-    color: rgba(255, 255, 255, 0.45);
+    color: var(--kmx-muted);
     font-size: 12px;
     padding: 4px 8px;
-    border-radius: 6px;
-    transition: background 0.15s;
+    transition: background 0.15s, color 0.15s;
     list-style: none;
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-.wpoc-step-details summary::-webkit-details-marker { display: none; }
-.wpoc-step-details summary::marker { content: ''; }
+.komix-step-details summary::-webkit-details-marker { display: none; }
+.komix-step-details summary::marker { content: ''; }
 
-.wpoc-step-details summary::before {
+.komix-step-details summary::before {
     content: '▸';
     font-size: 10px;
     transition: transform 0.15s;
 }
 
-.wpoc-step-details[open] summary::before {
+.komix-step-details[open] summary::before {
     transform: rotate(90deg);
 }
 
-.wpoc-step-details summary:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.65);
+.komix-step-details summary:hover {
+    background: var(--kmx-surface-2);
+    color: var(--kmx-ink-soft);
 }
 
-.wpoc-step-icon {
+.komix-step-icon {
     font-size: 12px;
 }
 
-.wpoc-step-body {
-    background: rgba(0, 0, 0, 0.25);
-    border-radius: 6px;
+.komix-step-body {
+    background: var(--kmx-surface-2);
+    border: 1px solid var(--kmx-border-soft);
     padding: 8px 12px;
     margin: 4px 0 4px 20px;
     font-size: 11px;
-    font-family: 'SF Mono', 'Fira Code', monospace;
-    color: rgba(255, 255, 255, 0.5);
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, monospace;
+    color: var(--kmx-muted);
     overflow-x: auto;
     max-height: 200px;
     overflow-y: auto;
 }
 
-pre.wpoc-step-body {
-    color: #a0cfff;
+pre.komix-step-body {
+    color: var(--kmx-ink-soft);
 }
 
 /* User message */
-.wpoc-log-user {
-    background: rgba(94, 53, 177, 0.15);
-    border-left: 3px solid rgba(94, 53, 177, 0.6);
+.komix-log-user {
+    background: var(--kmx-user);
+    border-left: 3px solid var(--kmx-ink);
 }
 
 /* AI Response — prominent */
-.wpoc-log-response {
-    background: rgba(76, 175, 80, 0.08);
-    border-left: 3px solid rgba(76, 175, 80, 0.5);
+.komix-log-response {
+    background: var(--kmx-surface);
+    border: 1px solid var(--kmx-border-soft);
+    border-left: 3px solid var(--kmx-ink);
     padding: 12px 14px;
 }
 
-.wpoc-log-response .wpoc-log-content {
-    color: rgba(255, 255, 255, 0.92);
+.komix-log-response .komix-log-content {
+    color: var(--kmx-ink);
     font-size: 14px;
     line-height: 1.6;
     white-space: pre-wrap;
 }
 
-.wpoc-log-error {
-    background: rgba(244, 67, 54, 0.08);
-    border-left: 3px solid rgba(244, 67, 54, 0.5);
+.komix-log-error {
+    background: var(--kmx-error-bg);
+    border-left: 3px solid var(--kmx-error);
 }
 
-.wpoc-settings-link {
+.komix-log-error .komix-log-content {
+    color: var(--kmx-error);
+}
+
+.komix-settings-link {
     display: inline-block;
     margin-top: 8px;
     padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    color: #7c9dff;
+    background: var(--kmx-bg);
+    border: 1px solid var(--kmx-border);
+    color: var(--kmx-ink);
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.15s;
     cursor: pointer;
 }
 
-.wpoc-settings-link:hover {
-    background: rgba(94, 53, 177, 0.25);
-    color: #b0c4ff;
+.komix-settings-link:hover {
+    background: var(--kmx-surface-2);
 }
 
 /* --- Action Cards --- */
-.wpoc-actions-container {
+.komix-actions-container {
     padding: 0 20px 16px;
 }
 
-.wpoc-action-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
+.komix-action-card {
+    background: var(--kmx-bg);
+    border: 1px solid var(--kmx-border);
     padding: 16px;
     margin-bottom: 12px;
-    animation: wpoc-fade-in 0.3s ease-out;
+    animation: komix-fade-in 0.25s ease-out;
 }
 
-.wpoc-action-card-title {
+.komix-action-card-title {
     font-size: 14px;
     font-weight: 600;
-    color: #e0e0ff;
+    color: var(--kmx-ink);
     margin-bottom: 8px;
 }
 
-.wpoc-action-card-body {
+.komix-action-card-body {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--kmx-muted);
     margin-bottom: 14px;
     max-height: 200px;
     overflow-y: auto;
 }
 
-.wpoc-action-card-body pre {
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 6px;
+.komix-action-card-body pre {
+    background: var(--kmx-surface-2);
+    border: 1px solid var(--kmx-border-soft);
     padding: 8px 12px;
     font-size: 12px;
-    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-family: 'SF Mono', 'Fira Code', ui-monospace, Menlo, monospace;
     overflow-x: auto;
-    color: #a0cfff;
+    color: var(--kmx-ink-soft);
     margin: 0;
 }
 
-.wpoc-action-buttons {
+.komix-action-buttons {
     display: flex;
     gap: 10px;
 }
 
-.wpoc-btn {
+.komix-btn {
     padding: 8px 20px;
-    border: none;
-    border-radius: 8px;
+    border: 1px solid transparent;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.1s, box-shadow 0.2s;
+    transition: opacity 0.15s, background 0.15s;
 }
 
-.wpoc-btn:hover {
-    transform: scale(1.03);
+.komix-btn:hover {
+    opacity: 0.88;
 }
 
-.wpoc-btn-approve {
-    background: linear-gradient(135deg, #2e7d32, #43a047);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(46, 125, 50, 0.3);
+.komix-btn-approve {
+    background: var(--kmx-accent);
+    border-color: var(--kmx-accent);
+    color: #ffffff;
 }
 
-.wpoc-btn-approve:hover {
-    box-shadow: 0 4px 15px rgba(46, 125, 50, 0.5);
+.komix-btn-approve:hover {
+    opacity: 0.85;
 }
 
-.wpoc-btn-reject {
-    background: rgba(244, 67, 54, 0.15);
-    color: #ef5350;
-    border: 1px solid rgba(244, 67, 54, 0.3);
+.komix-btn-reject {
+    background: var(--kmx-bg);
+    border-color: var(--kmx-border);
+    color: var(--kmx-ink-soft);
 }
 
-.wpoc-btn-reject:hover {
-    background: rgba(244, 67, 54, 0.25);
+.komix-btn-reject:hover {
+    background: var(--kmx-surface-2);
 }
 
 /* --- Footer --- */
-.wpoc-footer {
+.komix-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 10px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--kmx-border);
+    background: var(--kmx-surface);
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--kmx-faint);
 }
 
-.wpoc-shortcut {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 5px;
+.komix-shortcut {
+    background: var(--kmx-bg);
+    border: 1px solid var(--kmx-border);
     padding: 2px 8px;
-    font-family: 'SF Mono', monospace;
+    font-family: 'SF Mono', ui-monospace, Menlo, monospace;
     font-size: 11px;
+    color: var(--kmx-muted);
 }
 
-.wpoc-status {
+.komix-status {
     display: flex;
     align-items: center;
     gap: 6px;
+    color: var(--kmx-muted);
 }
 
 /* Loading spinner */
-.wpoc-spinner {
+.komix-spinner {
     display: inline-block;
     width: 14px;
     height: 14px;
-    border: 2px solid rgba(255, 255, 255, 0.15);
-    border-top-color: #7c4dff;
-    border-radius: 50%;
-    animation: wpoc-spin 0.7s linear infinite;
+    border: 2px solid var(--kmx-border);
+    border-top-color: var(--kmx-ink);
+    animation: komix-spin 0.7s linear infinite;
 }
 
-@keyframes wpoc-spin {
+@keyframes komix-spin {
     to { transform: rotate(360deg); }
 }
 
 /* --- Scrollbar --- */
-.wpoc-log-container::-webkit-scrollbar {
-    width: 6px;
+.komix-log-container::-webkit-scrollbar {
+    width: 8px;
 }
 
-.wpoc-log-container::-webkit-scrollbar-track {
+.komix-log-container::-webkit-scrollbar-track {
     background: transparent;
 }
 
-.wpoc-log-container::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 3px;
+.komix-log-container::-webkit-scrollbar-thumb {
+    background: var(--kmx-border);
 }
 
-.wpoc-log-container::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.25);
+.komix-log-container::-webkit-scrollbar-thumb:hover {
+    background: var(--kmx-faint);
 }

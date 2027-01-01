@@ -12,15 +12,15 @@ use WP_REST_Response;
 use WP_Error;
 
 /**
- * REST API controller for the DXTechAI Claw Agent Agent.
+ * REST API controller for the KOMIX AI Agent.
  *
  * Endpoints:
- *   POST /dxtechai-claw-agent/v1/agent/chat     — Send a message to the Agent
- *   POST /dxtechai-claw-agent/v1/agent/confirm  — Approve/reject a pending action
+ *   POST /komix-ai/v1/agent/chat     — Send a message to the Agent
+ *   POST /komix-ai/v1/agent/confirm  — Approve/reject a pending action
  */
 class AgentController {
 
-    private const NAMESPACE = 'dxtechai-claw-agent/v1';
+    private const NAMESPACE = 'komix-ai/v1';
     private const RATE_LIMIT = 20;
     private const RATE_WINDOW = 60;
 
@@ -81,20 +81,20 @@ class AgentController {
         if (! current_user_can('manage_options')) {
             return new WP_Error(
                 'rest_forbidden',
-                esc_html__('You do not have permission to use DXTechAI Claw Agent.', 'dxtechai-claw-agent'),
+                esc_html__('You do not have permission to use KOMIX AI.', 'komix-ai'),
                 ['status' => 403]
             );
         }
 
         // Rate limiting per user.
         $user_id = get_current_user_id();
-        $key     = 'wpoc_rate_' . $user_id;
+        $key     = 'komix_rate_' . $user_id;
         $count   = (int) get_transient($key);
 
         if ($count >= self::RATE_LIMIT) {
             return new WP_Error(
                 'rest_rate_limit',
-                esc_html__('Rate limit exceeded. Please wait before sending more requests.', 'dxtechai-claw-agent'),
+                esc_html__('Rate limit exceeded. Please wait before sending more requests.', 'komix-ai'),
                 ['status' => 429]
             );
         }
@@ -115,7 +115,7 @@ class AgentController {
      * Get session transient key bound to current user.
      */
     private function session_key(string $session_id): string {
-        return 'wpoc_session_' . get_current_user_id() . '_' . $session_id;
+        return 'komix_session_' . get_current_user_id() . '_' . $session_id;
     }
 
     /**
